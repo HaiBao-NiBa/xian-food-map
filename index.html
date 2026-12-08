@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>西安美食地图 v3</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;overflow-x:hidden;max-width:100vw;
+    font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#0f1319}
+  #map{position:fixed;inset:0;width:100vw;height:100vh;z-index:1}
+  .bar{position:fixed;left:0;right:0;z-index:1000;background:rgba(15,19,25,.94);
+       backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#e8edf5}
+  #top{top:0;padding:10px 12px 8px;border-bottom:1px solid #222c3a}
+  #top h1{margin:0;font-size:15px;font-weight:700;letter-spacing:.4px}
+  #top h1 span{color:#ff8a3d}
+  #top p{margin:3px 0 0;font-size:10.5px;color:#7f8ba0}
+  #chips{bottom:0;padding:8px 10px calc(8px + env(safe-area-inset-bottom));display:flex;gap:6px;
+         overflow-x:auto;border-top:1px solid #222c3a}
+  .chip{flex:0 0 auto;padding:7px 13px;border-radius:999px;font-size:12.5px;border:1px solid #2c3a4d;
+        background:#151b24;color:#9fb0c6;white-space:nowrap}
+  .chip.on{background:#ff8a3d;border-color:#ff8a3d;color:#12161c;font-weight:700}
+  .pin{width:42px;height:42px;border-radius:50%;background:#fff;display:flex;align-items:center;
+       justify-content:center;font-size:23px;line-height:1;border:3px solid #ff7a2f;
+       box-shadow:0 3px 8px rgba(0,0,0,.35)}
+  .d13{border-color:#ff7a2f}.d14{border-color:#2f8fff}.d15{border-color:#8e9aab}.d0{border-color:#18b57a}
+  #sheet{position:fixed;left:0;right:0;bottom:0;width:100vw;max-width:100vw;z-index:1200;
+         background:#161c25;color:#e8edf5;border-radius:16px 16px 0 0;
+         padding:12px 16px calc(16px + env(safe-area-inset-bottom));
+         transform:translateY(105%);transition:transform .28s cubic-bezier(.2,.8,.3,1);
+         box-shadow:0 -8px 30px rgba(0,0,0,.5);max-height:78vh;overflow-y:auto;overflow-x:hidden}
+  #sheet.on{transform:translateY(0)}
+  #sheet .grab{width:38px;height:4px;border-radius:2px;background:#33405280;margin:-2px auto 10px}
+  #sheet h2{margin:0 0 2px;font-size:19px}
+  #sheet .sub{font-size:11.5px;color:#8fa0b5;margin-bottom:8px}
+  .row{display:flex;gap:10px;padding:6px 0;border-top:1px solid #222c3a;font-size:13px}
+  .row b{flex:0 0 54px;color:#8fa0b5;font-weight:500;font-size:12px;padding-top:2px}
+  .row span{flex:1;line-height:1.5}
+  .tag{display:inline-block;padding:2px 8px;border-radius:6px;font-size:11px;background:#243040;color:#9fb0c6;margin-right:5px}
+  .note{margin-top:8px;padding:9px 11px;border-radius:8px;background:#1d2530;font-size:12px;color:#a8b6c8;line-height:1.6}
+  .miss{margin-top:8px;font-size:11.5px;color:#ffb37a;line-height:1.5}
+  .btns{display:block;margin-top:10px;width:100%}
+  .btn{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;box-sizing:border-box;
+       margin-top:8px;padding:12px 6px;border-radius:10px;border:none;font-size:13px;font-weight:600;
+       text-align:center;color:#fff;background:#2b6cff;white-space:nowrap;overflow:hidden}
+  .btn.go{background:#18a05e}
+  .btn svg{width:17px;height:17px;flex:0 0 auto}
+  #fab{position:fixed;right:12px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:1060;
+       padding:12px 18px;border-radius:999px;border:none;background:#2b6cff;color:#fff;
+       font-size:14.5px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.35);
+       display:flex;align-items:center;gap:7px}
+  #routeline{position:fixed;left:0;right:0;bottom:0;z-index:1150;background:#0d2a1e;color:#d7f5e5;
+             padding:12px 14px calc(12px + env(safe-area-inset-bottom));transform:translateY(110%);
+             transition:transform .25s;font-size:13px;border-top:1px solid #1f5c40}
+  #routeline.on{transform:translateY(0)}
+  #routeline b{color:#7ef0b0}
+  #routeline .clr{float:right;color:#9fb0c6;border:1px solid #2c4a3d;border-radius:8px;
+                  padding:3px 10px;font-size:12px;background:#12301f}
+  #toast{display:none;position:fixed;left:12px;right:12px;bottom:calc(96px + env(safe-area-inset-bottom));
+         z-index:2100;background:#0d1319;border:1px solid #2c3a4d;color:#c9d6e6;padding:11px 14px;
+         border-radius:10px;font-size:12.5px;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+  #toast a{color:#5aa0ff;font-weight:700;text-decoration:none;margin-left:4px}
+</style>
+</head>
+<body>
+<div id="map"></div>
+
+<div class="bar" id="top">
+  <h1>西安 <span>美食地图</span> · 37 家</h1>
+  <p>点图标注看详情｜「路线」可在页面内规划｜坐标街道级近似</p>
+</div>
+
+<div class="bar" id="chips">
+  <div class="chip on" data-f="all">全部</div>
+  <div class="chip" data-f="13">13号</div>
+  <div class="chip" data-f="14">14号</div>
+  <div class="chip" data-f="15">15号</div>
+  <div class="chip" data-f="0">未定位 17</div>
+  <div class="chip" id="btnHui">回坊放大</div>
+</div>
+
+<button id="fab"><svg viewBox="0 0 24 24" fill="#fff" width="17" height="17" aria-hidden="true"><path d="M21.6 2.4 2.9 9.7c-.9.4-.8 1.6.1 1.9l7 2.2 2.2 7c.3.9 1.5 1 1.9.1l7.3-18.7c.3-.8-.5-1.5-1.3-1.2z"/></svg><span>路线</span></button>
+
+<div id="routeline"><span class="clr" onclick="clearRoute()">清除</span><div id="rlbody">规划中…</div></div>
+
+<div id="sheet"><div class="grab"></div><div id="sheetBody" style="width:100%"></div></div>
+
+<script>
+window._AMapSecurityConfig = { securityJsCode: '9d3cf6cdc74f98eba9fa91db26bcc884' };
+</script>
+<script src="https://webapi.amap.com/maps?v=2.0&key=3a1251f09369e6a80349ad3df5ffeffc&plugin=AMap.Transfer,AMap.Walking,AMap.GeometryUtil"></script>
+<script>
+const SHOPS = [
+  {n:"老陈家卤汁凉粉", e:"🥗", d:1, c:"凉粉", a:"回坊", addr:"回坊（门牌待核实）", lat:34.2660, lng:108.9400,
+   h:"待核实（早餐档为主）", m:"卤汁凉粉", t:"早餐", note:"回坊传统早点，量小开胃，多数摊上午卖完就收。"},
+  {n:"哈里泡馍馆", e:"🍲", d:1, c:"泡馍", a:"回坊·香米园南巷", addr:"香米园南巷", lat:34.2668, lng:108.9385,
+   h:"待核实", m:"牛羊肉泡馍", t:"午餐备选", note:"与老刘家、马峰三选一，别一天吃两次泡馍。"},
+  {n:"伊安阁新疆风味餐厅", e:"🍗", d:1, c:"新疆菜", a:"回坊·大学习巷", addr:"大学习巷", lat:34.2662, lng:108.9388,
+   h:"待核实", m:"大盘鸡、拌面、烤肉", t:"晚餐备选", note:"羊菜占比高，但有大盘鸡、拌面可选。"},
+  {n:"安琪糯米坊", e:"🍮", d:1, c:"甜食", a:"回坊·大麦市街", addr:"大麦市街", lat:34.2652, lng:108.9412,
+   h:"待核实", m:"糯米类甜食", t:"加餐", note:"垫一口，别吃多，后面还有泡馍。"},
+  {n:"清真海家灌汤蒸饺", e:"🥟", d:1, c:"蒸饺", a:"回坊·学习巷", addr:"学习巷", lat:34.2665, lng:108.9390,
+   h:"待核实", m:"灌汤蒸饺", t:"上午", note:"点小份两人分。灌汤烫嘴，先咬破。"},
+  {n:"清真马茹特色饺子", e:"🥟", d:1, c:"饺子", a:"回坊·庙后街", addr:"庙后街", lat:34.2672, lng:108.9402,
+   h:"待核实", m:"饺子", t:"可选", note:"吃不下就跳过。"},
+  {n:"老刘家泡馍", e:"🍲", d:1, c:"泡馍", a:"回坊·广济街", addr:"广济街", lat:34.2638, lng:108.9428,
+   h:"待核实（多为上午—午后）", m:"牛羊肉泡馍", t:"午餐", note:"要自己掰馍，费时间，正好占中午。"},
+  {n:"马峰小炒泡馍", e:"🍲", d:1, c:"小炒泡馍", a:"回坊·广济街北段", addr:"广济街北段", lat:34.2655, lng:108.9425,
+   h:"待核实", m:"小炒泡馍", t:"午餐备选", note:"比泡馍重口、快，不想掰馍就选它。"},
+  {n:"马家老六水盆", e:"🥣", d:1, c:"水盆", a:"回坊·大莲花池街", addr:"大莲花池街", lat:34.2688, lng:108.9420,
+   h:"待核实（多为早—午）", m:"水盆羊肉", t:"下午", note:"羊肉专场，无牛肉版。小份分着尝。"},
+  {n:"胜胜烤肉（洒金桥店）", e:"🍢", d:1, c:"烤肉", a:"回坊·洒金桥", addr:"洒金桥", lat:34.2678, lng:108.9340,
+   h:"待核实（傍晚开门）", m:"烤串", t:"晚餐", note:"牛羊分开点，可要求分炉。"},
+  {n:"回民街老马家煎饼卷面筋", e:"🥙", d:1, c:"小吃", a:"回坊·回民街", addr:"回民街", lat:34.2650, lng:108.9415,
+   h:"待核实（夜市）", m:"煎饼卷面筋", t:"夜宵", note:"边走边吃，收尾用。"},
+  {n:"五路口油酥烤炉鸡蛋灌饼", e:"🥙", d:2, c:"灌饼", a:"五路口", addr:"五路口", lat:34.2705, lng:108.9640,
+   h:"待核实（早餐档）", m:"鸡蛋灌饼", t:"早餐", note:"站着吃，没座位。"},
+  {n:"龙首村小魏哥果仁烤面筋", e:"🍡", d:2, c:"烤面筋", a:"龙首村", addr:"龙首村", lat:34.2870, lng:108.9455,
+   h:"待核实（下午—夜）", m:"果仁烤面筋", t:"上午加餐", note:"四家面筋摊里留这一家就够。"},
+  {n:"清真瑞宝斋马峰酸汤水饺", e:"🥟", d:2, c:"水饺", a:"龙首路西段", addr:"龙首路西段", lat:34.2885, lng:108.9440,
+   h:"待核实", m:"酸汤水饺", t:"上午", note:"半份，酸汤解腻，给中午留肚子。"},
+  {n:"子午路张记肉夹馍", e:"🥙", d:2, c:"肉夹馍", a:"子午路/小寨", addr:"子午路（多分店）", lat:34.2195, lng:108.9425,
+   h:"待核实（全天，饭点排队）", m:"腊汁肉夹馍、冰峰", t:"午餐", note:"招牌店，饭点排队 20 分钟起。"},
+  {n:"太白路芝麻小饼烤串", e:"🍢", d:2, c:"烤串", a:"太白路", addr:"太白路", lat:34.2340, lng:108.9110,
+   h:"待核实（下午—夜）", m:"烤串、芝麻小饼", t:"下午", note:"可砍，累了就跳过。"},
+  {n:"土门兄弟烤面筋", e:"🍡", d:2, c:"烤面筋", a:"土门", addr:"土门", lat:34.2615, lng:108.8760,
+   h:"待核实", m:"烤面筋", t:"可选", note:"可砍，面筋摊里优先级最低。"},
+  {n:"和平火锅", e:"🫕", d:2, c:"火锅", a:"和平门一带", addr:"和平门（待核实）", lat:34.2510, lng:108.9615,
+   h:"待核实", m:"火锅", t:"晚餐", note:"最后一晚坐下来吃，与美院烧烤二选一。"},
+  {n:"美院新潮流烧烤", e:"🍢", d:2, c:"烧烤", a:"美院一带", addr:"美院（待核实）", lat:34.2360, lng:108.9310,
+   h:"待核实（夜间）", m:"烧烤", t:"晚餐备选", note:"与和平火锅二选一。"},
+  {n:"边家村地铁口早餐粢饭团", e:"🍙", d:3, c:"早餐", a:"边家村", addr:"边家村地铁口", lat:34.2465, lng:108.9260,
+   h:"待核实（只做早市）", m:"粢饭团", t:"早餐备选", note:"15 号方向相反，去不了。"},
+  {n:"马宾小炒", e:"🍲", d:0, c:"小炒泡馍", a:"未定位", addr:"—", lat:null, lng:null, h:"待核实", m:"小炒泡馍", t:"待定", note:"疑似回坊，需地址确认。"},
+  {n:"芳玲特色油泼面", e:"🍜", d:0, c:"油泼面", a:"未定位", addr:"—", lat:null, lng:null, h:"待核实", m:"油泼面", t:"待定", note:"面食，避开 13 号泡馍那天。"},
+  {n:"吾味香葫芦头", e:"🥣", d:0, c:"葫芦头", a:"未定位", addr:"—", lat:null, lng:null, h:"待核实", m:"葫芦头泡馍、梆梆肉", t:"待定", note:"猪大肠，西安特色，值得单独排一顿。"},
+  {n:"邢老三肉丸胡辣汤", e:"🥣", d:0, c:"胡辣汤", a:"未定位", addr:"—", lat:null, lng:null, h:"待核实（早餐）", m:"肉丸胡辣汤、腊牛肉夹馍", t:"待定", note:"有多家分店，需确认去哪家。"},
+  {n:"美得太手工大刀削面", e:"🍜", d:0, c:"削面", a:"未定位", addr:"—", lat:null, lng:null, h:"待核实", m:"大刀削面", t:"待定", note:""},
+  {n:"肖家面馆", e:"🍜", d:0, c:"面", a:"未定位", addr:"—", lat:null, lng:null, h:"待核实", m:"面", t:"待定", note:""},
+  {n:"马振面", e:"🍜", d:0, c:"面", a:"未定位", addr:"—", lat:null, lng:null, h:"待核实", m:"面", t:"待定", note:""},
+  {n:"宇泽盖浇面", e:"🍜", d:0, c:"盖浇面", a:"未定位", addr:"—", lat:null, lng:null, h:"待核实", m:"盖浇面", t:"待定", note:""},
+  {n:"爱骅裤带面馆", e:"🍜", d:0, c:"裤带面", a:"未定位", addr:"—", lat:null, lng:null, h:"待核实（总店排队久）", m:"裤带面、油泼", t:"待定", note:"网红店，值得单独排。"},
+  {n:"西北老马家", e:"❓", d:0, c:"待核实", a:"未定位", addr:"—", lat:null, lng:null, h:"待核实", m:"待核实", t:"待定", note:"叫「老马家」的太多，必须有地址。"},
+  {n:"海军牛肉面", e:"🍜", d:0, c:"牛肉面", a:"未定位", addr:"—", lat:null, lng:null, h:"待核实", m:"牛肉面", t:"待定", note:""},
+  {n:"清真马虎面馆", e:"🍜", d:0, c:"面", a:"未定位", addr:"—", lat:null, lng:null, h:"待核实", m:"面", t:"待定", note:""},
+  {n:"严家快餐盒饭", e:"🍱", d:0, c:"快餐", a:"未定位", addr:"—", lat:null, lng:null, h:"待核实", m:"盒饭", t:"待定", note:"吃累了的兜底。"},
+  {n:"狗子包子", e:"🥟", d:0, c:"包子", a:"未定位", addr:"—", lat:null, lng:null, h:"待核实（早餐）", m:"包子", t:"待定", note:"早餐候选。"},
+  {n:"老严家过桥米线", e:"🍜", d:0, c:"米线", a:"未定位", addr:"—", lat:null, lng:null, h:"待核实", m:"过桥米线", t:"待定", note:"非西安特色，可作调剂。"},
+  {n:"眼镜张牛肉块扯面", e:"🍜", d:0, c:"扯面", a:"未定位", addr:"—", lat:null, lng:null, h:"待核实", m:"牛肉块扯面", t:"待定", note:""},
+  {n:"扳手厂二嫂烤面筋", e:"🍡", d:0, c:"烤面筋", a:"未定位", addr:"—", lat:null, lng:null, h:"待核实", m:"烤面筋", t:"待定", note:"与另三家面筋重复，建议砍。"}
+];
+
+const ICON_NAV = '<svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M21.6 2.4 2.9 9.7c-.9.4-.8 1.6.1 1.9l7 2.2 2.2 7c.3.9 1.5 1 1.9.1l7.3-18.7c.3-.8-.5-1.5-1.3-1.2z"/></svg>';
+const ICON_ROUTE = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="19" r="2.6" fill="#fff" stroke="none"/><circle cx="18" cy="5" r="2.6" fill="#fff" stroke="none"/><path d="M8.4 17.2h5.2a4 4 0 0 0 0-8H10a3.4 3.4 0 0 1 0-6.8h5.6"/></svg>';
+
+const DAYC = {1:"d13", 2:"d14", 3:"d15", 0:"d0"};
+const DNAME = {1:"13号", 2:"14号", 3:"15号", 0:"未定位"};
+
+/* WGS-84 -> GCJ-02 */
+const PI=Math.PI, A=6378245.0, EE=0.00669342162296594323;
+function outOfChina(lat,lng){return lng<72.004||lng>137.8347||lat<0.8293||lat>55.8271;}
+function tLat(x,y){let r=-100+2*x+3*y+0.2*y*y+0.1*x*y+0.2*Math.sqrt(Math.abs(x));
+  r+=(20*Math.sin(6*x*PI)+20*Math.sin(2*x*PI))*2/3;
+  r+=(20*Math.sin(y*PI)+40*Math.sin(y/3*PI))*2/3;
+  r+=(160*Math.sin(y/12*PI)+320*Math.sin(y*PI/30))*2/3;return r;}
+function tLng(x,y){let r=300+x+2*y+0.1*x*x+0.1*x*y+0.1*Math.sqrt(Math.abs(x));
+  r+=(20*Math.sin(6*x*PI)+20*Math.sin(2*x*PI))*2/3;
+  r+=(20*Math.sin(x*PI)+40*Math.sin(x/3*PI))*2/3;
+  r+=(150*Math.sin(x/12*PI)+300*Math.sin(x/30*PI))*2/3;return r;}
+function wgs2gcj(lat,lng){
+  if(outOfChina(lat,lng)) return [lat,lng];
+  let dLat=tLat(lng-105,lat-35), dLng=tLng(lng-105,lat-35);
+  const rad=lat/180*PI; let magic=Math.sin(rad); magic=1-EE*magic*magic;
+  const sq=Math.sqrt(magic);
+  dLat=(dLat*180)/((A*(1-EE))/(magic*sq)*PI);
+  dLng=(dLng*180)/(A/sq*Math.cos(rad)*PI);
+  return [lat+dLat, lng+dLng];
+}
+
+const map = new AMap.Map('map', {
+  zoom: 13, center: [108.9463, 34.2674], viewMode: '2D', resizeEnable: true,
+  mapStyle: 'amap://styles/normal', showLabel: true
+});
+
+const markers = [];
+SHOPS.forEach(s => {
+  if (s.lat === null) return;
+  const g = wgs2gcj(s.lat, s.lng);
+  const m = new AMap.Marker({
+    position: [g[1], g[0]],
+    content: `<div class="pin ${DAYC[s.d]}">${s.e}</div>`,
+    offset: new AMap.Pixel(-21, -21),
+    zIndex: 100 + (s.d === 1 ? 20 : 0),
+    extData: { d: s.d }
+  });
+  m.on('click', () => {
+    if (pickFrom && pickFrom.n !== s.n) { const a = pickFrom; pickFrom = null; planRoute(a, s); return; }
+    openSheet(s);
+  });
+  m.setMap(map);
+  markers.push({m, d: s.d, s});
+});
+
+const sheet = document.getElementById('sheet');
+const sheetBody = document.getElementById('sheetBody');
+const rl = document.getElementById('routeline');
+const rlbody = document.getElementById('rlbody');
+let pickFrom = null;
+let transferRoute = null, walkRoute = null;
+
+function findShop(n){ return SHOPS.find(x => x.n === n); }
+
+function toast(html){
+  let t = document.getElementById('toast');
+  if (!t){ t = document.createElement('div'); t.id = 'toast'; document.body.appendChild(t); }
+  t.innerHTML = html; t.style.display = 'block';
+  clearTimeout(window.__tt);
+  window.__tt = setTimeout(() => { t.style.display = 'none'; }, 9000);
+}
+
+function openSheet(s){
+  const navUrl = (x) => navUrlOf(x);
+  const tags = [`<span class="tag">${s.c}</span>`, `<span class="tag">${s.a}</span>`,
+                s.t !== '—' ? `<span class="tag">${s.t}</span>` : ''].join('');
+  sheetBody.innerHTML = `
+    <h2>${s.e} ${s.n}</h2>
+    <div class="sub">${tags}</div>
+    <div class="btns" style="margin:10px 0 4px">
+      <a class="btn" href="${navUrlOf(s)}">${ICON_NAV}<span>用高德导航到这里</span></a>
+      <button class="btn go" onclick="startPick('${s.n}')">${ICON_ROUTE}<span>从这里去别家</span></button>
+    </div>
+    <div class="row"><b>地址</b><span>${s.addr}</span></div>
+    <div class="row"><b>营业</b><span>${s.h}</span></div>
+    <div class="row"><b>招牌</b><span>${s.m}</span></div>
+    <div class="row"><b>安排</b><span>${DNAME[s.d]}${s.d === 0 ? '（地址待补）' : ''}</span></div>
+    ${s.note ? `<div class="note">${s.note}</div>` : ''}
+    <div class="miss">※ 营业时间与菜单未逐家核实，到店前先搜店名确认。</div>`;
+  sheet.classList.add('on');
+  const g = wgs2gcj(s.lat, s.lng);
+  map.setZoomAndCenter(Math.max(map.getZoom(), 15), [g[1], g[0]]);
+}
+
+function navUrlOf(s){
+  const g = wgs2gcj(s.lat, s.lng);
+  return `iosamap://navi?sourceApplication=xianfood&poiname=${encodeURIComponent(s.n)}`
+       + `&lat=${g[0].toFixed(6)}&lon=${g[1].toFixed(6)}&dev=1&style=2`;
+}
+
+function routeUrl(a, b){
+  const ga = wgs2gcj(a.lat, a.lng), gb = wgs2gcj(b.lat, b.lng);
+  return `iosamap://path?sourceApplication=xianfood&sid=BGVIS1`
+       + `&slat=${ga[0].toFixed(6)}&slon=${ga[1].toFixed(6)}&sname=${encodeURIComponent(a.n)}`
+       + `&did=BGVIS2&dlat=${gb[0].toFixed(6)}&dlon=${gb[1].toFixed(6)}&dname=${encodeURIComponent(b.n)}`
+       + `&dev=0&t=1`;
+}
+
+function startPick(n){
+  pickFrom = findShop(n);
+  sheet.classList.remove('on');
+  toast('已选起点「' + n + '」，再点地图上任意一家作为终点');
+}
+
+function clearRoute(){
+  if (transferRoute) { transferRoute.clear(); transferRoute = null; }
+  if (walkRoute) { walkRoute.clear(); walkRoute = null; }
+  rl.classList.remove('on');
+}
+
+function planRoute(a, b){
+  clearRoute();
+  const ga = wgs2gcj(a.lat, a.lng), gb = wgs2gcj(b.lat, b.lng);
+  const p1 = new AMap.LngLat(ga[1], ga[0]);
+  const p2 = new AMap.LngLat(gb[1], gb[0]);
+  const dist = AMap.GeometryUtil.distance(p1, p2);
+  rlbody.innerHTML = `规划中… <b>${a.n}</b> → <b>${b.n}</b>`;
+  rl.classList.add('on');
+
+  if (dist < 1500){
+    walkRoute = new AMap.Walking({ map: map, hideMarkers: true, autoFitView: true });
+    walkRoute.search(p1, p2, (status, result) => {
+      if (status === 'complete' && result.routes && result.routes.length){
+        const r = result.routes[0];
+        rlbody.innerHTML = `步行 <b>${Math.round(r.time / 60)} 分钟</b>　${(r.distance / 1000).toFixed(1)} 公里`
+          + `<br><span style="color:#8fa0b5;font-size:12px">${a.n} → ${b.n}</span>`
+          + `<br><a href="${routeUrl(a,b)}" style="display:inline-block;margin-top:8px;background:#2b6cff;color:#fff;padding:8px 14px;border-radius:8px;text-decoration:none;font-weight:700">在高德继续导航 →</a>`;
+      } else {
+        rlbody.innerHTML = `步行路线没取到（${status}）。两家直线距离约 ${Math.round(dist)} 米。`;
+      }
+    });
+  } else {
+    transferRoute = new AMap.Transfer({
+      map: map, city: '西安市', cityd: '西安市',
+      policy: AMap.TransferPolicy.LEAST_TIME, autoFitView: true, hideMarkers: true
+    });
+    transferRoute.search(p1, p2, (status, result) => {
+      if (status === 'complete' && result.plans && result.plans.length){
+        const p = result.plans[0];
+        const mins = Math.round(p.time / 60);
+        rlbody.innerHTML = `公交 <b>${mins} 分钟</b>　${(p.distance / 1000).toFixed(1)} 公里　约 ¥${p.cost || 0}`
+          + `<br><span style="color:#8fa0b5;font-size:12px">${a.n} → ${b.n}（直线 ${(dist / 1000).toFixed(1)} 公里）</span>`
+          + `<br><a href="${routeUrl(a,b)}" style="display:inline-block;margin-top:8px;background:#2b6cff;color:#fff;padding:8px 14px;border-radius:8px;text-decoration:none;font-weight:700">在高德继续导航 →</a>`;
+      } else {
+        rlbody.innerHTML = `公交路线没取到（${status}）。两家直线距离约 ${(dist / 1000).toFixed(1)} 公里。`;
+      }
+    });
+  }
+}
+
+/* 筛选 */
+document.querySelectorAll('.chip[data-f]').forEach(ch => {
+  ch.onclick = () => {
+    document.querySelectorAll('.chip[data-f]').forEach(x => x.classList.remove('on'));
+    ch.classList.add('on');
+    const f = ch.dataset.f;
+    markers.forEach(({m, d}) => {
+      if (f === 'all' || String(d) === f) m.show();
+      else m.hide();
+    });
+    if (f === '0'){
+      const miss = SHOPS.filter(s => s.d === 0);
+      sheetBody.innerHTML = `<h2>未定位 ${miss.length} 家</h2>`
+        + `<div class="sub">只有店名，补地址后即可上图</div>`
+        + miss.map(s => `<div class="row"><b>${s.e}${s.c}</b><span>${s.n}</span></div>`).join('')
+        + `<div class="miss">「邢老三」「爱骅」「吾味香」最值得优先补。</div>`;
+      sheet.classList.add('on');
+    }
+  };
+});
+
+document.getElementById('btnHui').onclick = () => {
+  const g = wgs2gcj(34.2655, 108.9410);
+  map.setZoomAndCenter(16, [g[1], g[0]]);
+};
+
+document.getElementById('fab').onclick = () => { pickFrom = null; openPicker(); };
+
+function openPicker(){
+  const list = SHOPS.filter(s => s.lat !== null);
+  const sub = pickFrom ? ('起点：' + pickFrom.n) : '先选一家作为起点，再选终点';
+  sheetBody.innerHTML = `<h2>${pickFrom ? '选择终点' : '选择起点'}</h2>`
+    + `<div class="sub">${sub}</div>`
+    + list.map(s => `<div class="row" onclick="pickShop('${s.n}')" style="cursor:pointer">`
+        + `<b style="font-size:17px">${s.e}</b><span>${s.n}　<span style="color:#7f8ba0;font-size:11.5px">${s.a}</span></span></div>`).join('')
+    + `<div class="miss">共 ${list.length} 家已定位；两点选完直接在页面里出路线。</div>`;
+  sheet.classList.add('on');
+}
+
+function pickShop(n){
+  const s = findShop(n);
+  if (!pickFrom){ pickFrom = s; openPicker(); }
+  else { const a = pickFrom; pickFrom = null; sheet.classList.remove('on'); planRoute(a, s); }
+}
+
+map.on('click', () => {
+  if (pickFrom) { toast('已取消选择'); pickFrom = null; return; }
+  sheet.classList.remove('on');
+});
+</script>
+</body>
+</html>
