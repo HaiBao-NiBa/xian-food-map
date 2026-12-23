@@ -116,24 +116,33 @@
   /* 标记三层 */
   .pinwrap{display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-50%);
     animation:pinPop .55s var(--spring-soft) both;cursor:pointer}
-  .pinwrap.anchor{transform:translate(-50%,-17px)}
+  .pinwrap.anchor{transform:translate(-50%,-24px)}
   @keyframes pinPop{from{opacity:0;scale:.3}to{opacity:1;scale:1}}
   .pin{border-radius:50%;display:flex;align-items:center;justify-content:center;line-height:1;
     transition:transform .3s var(--spring-soft)}
   .pinwrap:active .pin{transform:scale(.88)}
-  .pin.anchor{width:38px;height:38px;font-size:19px;color:#fff;
+  /* 彩色填充底：按天数/类别区分，emoji 在彩色圆底上，白描边+阴影，一眼能找到 */
+  .pin{border:2.5px solid #fff;
+    box-shadow:inset 0 1.5px 0 rgba(255,255,255,.55),0 5px 16px rgba(0,0,0,.32)}
+  .pin.c1{background:linear-gradient(155deg,#ffb340,#ff9500 65%,#f07d00)}   /* 11号 橙 */
+  .pin.c2{background:linear-gradient(155deg,#c86dd7,#af52de 65%,#8e3ec2)}   /* 12号 紫 */
+  .pin.c3{background:linear-gradient(155deg,#5ad06e,#30b350 65%,#248a3d)}   /* 13号 绿 */
+  .pin.c4{background:linear-gradient(155deg,#ffd60a,#f5b800 65%,#d99e00)}   /* 未排 黄 */
+  .pin.c5{background:linear-gradient(155deg,#aeaeb2,#8e8e93 65%,#6e6e73)}   /* 参考点 灰 */
+  .pin.c6{background:linear-gradient(155deg,#2fd4c4,#00a99d 65%,#00857c)}   /* 去处 青 */
+  .pin.c0{background:linear-gradient(155deg,#aeaeb2,#8e8e93 65%,#6e6e73)}
+  .pin.anchor{width:48px;height:48px;font-size:24px;color:#fff;
     background:linear-gradient(155deg,#ff7a5c,var(--acc) 60%,#e83a24);
-    border:2.5px solid #fff;
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 6px 18px rgba(255,75,51,.45)}
-  .pin.day{width:28px;height:28px;font-size:14px;
-    background:linear-gradient(150deg,rgba(255,255,255,.92),rgba(255,255,255,.68));
-    -webkit-backdrop-filter:blur(10px) saturate(170%);backdrop-filter:blur(10px) saturate(170%);
-    border:1.5px solid rgba(255,255,255,.9);
-    box-shadow:inset 0 1px 0 #fff,0 4px 14px rgba(0,0,0,.2)}
-  .pin.oth{width:19px;height:19px;font-size:10.5px;opacity:.68;
-    background:rgba(255,255,255,.62);
-    -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
-    border:1px solid rgba(255,255,255,.75);box-shadow:0 2px 8px rgba(0,0,0,.14)}
+    box-shadow:inset 0 1.5px 0 rgba(255,255,255,.55),0 7px 20px rgba(255,75,51,.5)}
+  .pin.day{width:40px;height:40px;font-size:20px}
+  .pin.oth{width:34px;height:34px;font-size:17px}
+  /* 当前目标：放大 + 脉冲光圈 */
+  .pinwrap.target .pin{transform:scale(1.18);
+    box-shadow:inset 0 1.5px 0 rgba(255,255,255,.55),0 0 0 3px #fff,0 0 0 6px var(--acc),0 8px 22px rgba(255,75,51,.55)}
+  .pinwrap.target .pinbox::after{content:"";position:absolute;inset:-6px;border-radius:50%;
+    border:3px solid rgba(255,75,51,.75);pointer-events:none;
+    animation:targetPulse 1.6s ease-out infinite}
+  @keyframes targetPulse{0%{transform:scale(.82);opacity:.9}70%{transform:scale(1.45);opacity:0}100%{transform:scale(1.45);opacity:0}}
   .pinlabel{margin-top:3px;padding:2.5px 9px;border-radius:999px;font-size:11px;font-weight:600;
     color:var(--ink);white-space:nowrap;
     background:linear-gradient(135deg,rgba(255,255,255,.72),rgba(255,255,255,.45));
@@ -242,6 +251,11 @@
   .tlName{font-size:10.5px;color:var(--ink2);line-height:1.3;
     display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   .tlNode.anc .tlName{color:var(--ink);font-weight:600}
+  .tlNode.target .tlDot{width:18px;height:18px;margin-top:-1px;border-color:#fff;
+    background:linear-gradient(155deg,#ff7a5c,var(--acc));
+    box-shadow:0 0 0 3px rgba(255,75,51,.35),0 3px 10px rgba(255,75,51,.55)}
+  .tlNode.target .tlName{color:var(--acc);font-weight:700}
+  .tlNode.target .tlTime{color:var(--acc)}
 
   /* 定位按钮 */
   #locBtn{position:fixed;z-index:1060;left:14px;
@@ -304,9 +318,7 @@
     #sres>div:active{background:rgba(255,255,255,.1)}
     #chipInd{background:linear-gradient(180deg,#f5f5f7,#d8d8dc)}
     .chip.on{color:#1d1d1f}
-    .pin.day{background:linear-gradient(150deg,rgba(58,58,60,.92),rgba(40,40,42,.78));
-      border-color:rgba(255,255,255,.35);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 4px 14px rgba(0,0,0,.45)}
-    .pin.oth{background:rgba(44,44,46,.72);border-color:rgba(255,255,255,.22)}
+    .pin{border-color:rgba(255,255,255,.92)}
     .pinlabel{background:linear-gradient(135deg,rgba(44,44,46,.78),rgba(28,28,30,.6));
       border-color:rgba(255,255,255,.22);
       box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 3px 10px rgba(0,0,0,.4)}
@@ -333,7 +345,7 @@
 
 <div id="top" class="glass">
   <h1>西安美食地图 <span class="cnt" id="cnt"></span></h1>
-  <p><b>红标记</b>是锚点站 · 点标记看详情 ·「路线」可在页面内规划</p>
+  <p><b>红标记</b>是锚点站 · 选某天后<b>脉冲标记</b>是当前目标，吃完/跳过自动推进</p>
   <div id="searchWrap">
     <input id="search" type="search" placeholder="搜店名、类别或区域，如：泡馍" autocomplete="off">
     <div id="sres" class="glass"></div>
@@ -512,11 +524,17 @@ try{ shopState=JSON.parse(localStorage.getItem(STATE_KEY)||'{}')||{}; }catch(e){
 function saveState(){ try{ localStorage.setItem(STATE_KEY,JSON.stringify(shopState)); }catch(e){} }
 function stateOf(s){ return shopState[s.n]||''; }
 function toggleState(n,st){
+  const before=(curFilter!=='all')?targetOf(curFilter):null;
   if(shopState[n]===st) delete shopState[n]; else shopState[n]=st;
   saveState();
   if(engine&&engine.refreshPins) engine.refreshPins();
   renderTimeline();
   const s=findShop(n); if(s) syncStateBtns(s);
+  /* 当前目标被完成 -> 自动推进到下一个未完成站 */
+  if(before&&before.n===n&&shopState[n]&&curFilter!=='all'){
+    const nx=targetOf(curFilter);
+    toast(nx?('下一站：「'+nx.n.replace(/（.*?）/g,'')+'」'):'这一天的站全部完成 🎉');
+  }
 }
 function syncStateBtns(s){
   const st=stateOf(s);
@@ -536,18 +554,48 @@ function dayStations(f){
       return oa-ob||a.i-b.i;
     }).map(x=>x.s);
 }
-/* 当天锚点（按 o 顺序）与序号：路线线只连锚点，序号标在锚点标记上 */
 function dayAnchors(f){ return dayStations(f).filter(isAnchor); }
-function seqOf(s){
-  if(curFilter==='all'||!isAnchor(s)||String(s.d)!==String(curFilter)) return 0;
-  return dayAnchors(curFilter).indexOf(s)+1;
+/* 当前目标推进：队列=当天全部已定位站（锚点+可选，按 o 顺序）；
+   目标=队列里第一个未完成站，存 localStorage，刷新不丢；
+   非目标站被完成不影响目标；更靠前的站取消完成时目标自动对齐回去 */
+const TARGET_KEY='xian-food-target-v1';
+let targetStore={};
+try{ targetStore=JSON.parse(localStorage.getItem(TARGET_KEY)||'{}')||{}; }catch(e){ targetStore={}; }
+function targetOf(f){
+  if(f==='all') return null;
+  const q=dayStations(f);
+  const first=q.find(s=>!stateOf(s))||null;
+  const stored=q.find(s=>s.n===targetStore[f]);
+  let t=first;
+  if(stored&&!stateOf(stored)&&q.slice(0,q.indexOf(stored)).every(s=>stateOf(s))) t=stored;
+  const name=t?t.n:null;
+  if(targetStore[f]!==name){ targetStore[f]=name;
+    try{ localStorage.setItem(TARGET_KEY,JSON.stringify(targetStore)); }catch(e){} }
+  return t;
 }
-/* 未排站（非锚点、非11/12/13号行程站）：zoom<14 时隐藏，避免挤团 */
-const isOth = s => !isAnchor(s) && !(s.d>=1&&s.d<=3);
-function pinVisible(s,f,zoom){
-  if(!(f==='all'||String(s.d)===String(f))) return false;
-  if(isOth(s)&&zoom<14) return false;
-  return true;
+function isTarget(s){
+  if(curFilter==='all'||String(s.d)!==String(curFilter)) return false;
+  const t=targetOf(curFilter);
+  return !!t&&t.n===s.n;
+}
+/* 序号徽标只标当前目标（队列中的位置） */
+function seqOf(s){
+  if(!isTarget(s)) return 0;
+  return dayStations(curFilter).indexOf(s)+1;
+}
+/* 只画两条线：上一站->当前目标、当前目标->下一站 */
+function targetSegments(f){
+  if(f==='all') return [];
+  const q=dayStations(f), t=targetOf(f);
+  if(!t) return [];
+  const i=q.indexOf(t), segs=[];
+  if(i>0) segs.push({a:q[i-1],b:t,prev:true});
+  if(i<q.length-1) segs.push({a:t,b:q[i+1],prev:false});
+  return segs;
+}
+/* 全部标记任何缩放都显示，不隐藏 */
+function pinVisible(s,f){
+  return f==='all'||String(s.d)===String(f);
 }
 function timeOf(s){
   const m=(s.note||'').match(/(\d{1,2}:\d{2})/);
@@ -557,11 +605,11 @@ function timeOf(s){
 function renderTimeline(){
   const tl=document.getElementById('timeline'), track=document.getElementById('tlTrack');
   if(curFilter==='all'){ tl.classList.remove('show'); track.innerHTML=''; return; }
-  const list=dayStations(curFilter);
+  const list=dayStations(curFilter), tgt=targetOf(curFilter);
   track.innerHTML=list.map(s=>{
     const anc=isAnchor(s), st=stateOf(s);
-    const label=anc?(timeOf(s)||'锚点'):(timeOf(s)||'可选');
-    return `<div class="tlNode${anc?' anc':''}${st?' '+st:''}" data-n="${s.n}">`
+    const label=(tgt&&tgt.n===s.n)?'当前目标':(anc?(timeOf(s)||'锚点'):(timeOf(s)||'可选'));
+    return `<div class="tlNode${anc?' anc':''}${st?' '+st:''}${tgt&&tgt.n===s.n?' target':''}" data-n="${s.n}">`
       +`<div class="tlDot"></div><div class="tlTime">${label}</div>`
       +`<div class="tlName">${s.n.replace(/（.*?）/g,'')}</div></div>`;
   }).join('');
@@ -569,6 +617,8 @@ function renderTimeline(){
     const s=findShop(el.dataset.n); if(s) openSheet(s);
   });
   tl.classList.add('show');
+  const cur=track.querySelector('.tlNode.target');
+  if(cur) cur.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'});
 }
 
 /* 暗色模式跟随系统 */
@@ -584,13 +634,12 @@ document.getElementById('locBtn').onclick=()=>{
   navigator.geolocation.getCurrentPosition(pos=>{
     const me={lat:pos.coords.latitude,lng:pos.coords.longitude};
     if(engine&&engine.locate) engine.locate(me.lat,me.lng,pos.coords.accuracy||0);
-    const pool=(curFilter!=='all'?dayStations(curFilter)
-      :located.filter(s=>s.d>=1&&s.d<=3))
-      .filter(s=>isAnchor(s)&&!stateOf(s));
+    const tgt=(curFilter!=='all')?targetOf(curFilter):null;
+    const pool=tgt?[tgt]:located.filter(s=>s.d>=1&&s.d<=3&&isAnchor(s)&&!stateOf(s));
     const list=pool.length?pool:located.filter(s=>isAnchor(s));
     let best=null,bd=1e18;
     list.forEach(s=>{ const d=haversine(me,s); if(d<bd){bd=d;best=s;} });
-    toast(best?('已定位 · 离下一锚点「'+best.n.replace(/（.*?）/g,'')+'」约 '+fmtDist(bd)):'已定位');
+    toast(best?('已定位 · 离当前目标「'+best.n.replace(/（.*?）/g,'')+'」约 '+fmtDist(bd)):'已定位');
   },err=>{
     toast(err&&err.code===1?'定位被拒绝了，在浏览器设置里允许定位后再试':'定位失败，检查一下网络和定位开关');
   },{enableHighAccuracy:true,timeout:9000,maximumAge:30000});
@@ -606,13 +655,13 @@ function toast(msg){
 function pinHTML(s,i){
   const anc=isAnchor(s), day=s.d>=1&&s.d<=3;
   const cls=anc?'anchor':(day?'day':'oth');
-  const st=stateOf(s), seq=seqOf(s);
+  const st=stateOf(s), seq=seqOf(s), tgt=isTarget(s);
   const delay=Math.min(i*22,650);
-  return `<div class="pinwrap ${cls}${st?' '+st:''}" style="animation-delay:${delay}ms">`
+  return `<div class="pinwrap ${cls}${st?' '+st:''}${tgt?' target':''}" style="animation-delay:${delay}ms">`
     + `<div class="pinbox">`
     + (seq?`<div class="seqBadge">${seq}</div>`:'')
     + (st?`<div class="pinBadge ${st}">${st==='eaten'?'✓':'跳'}</div>`:'')
-    + `<div class="pin ${cls}">${s.e}</div></div>`
+    + `<div class="pin ${cls} c${s.d}">${s.e}</div></div>`
     + (anc?`<div class="pinlabel">${s.n.replace(/（.*?）/g,'')}</div>`:'')
     + `</div>`;
 }
@@ -738,7 +787,7 @@ function initAMap(){
     document.head.appendChild(sc);
   }).then(map=>{
     const markers=[]; let transfer=null, walk=null, dayPoly=null, locM=null, locC=null;
-    /* 全部标记直接显示（无聚合）；zoom<14 隐藏未排站防挤团 */
+    /* 全部标记直接显示（无聚合、不隐藏） */
     located.forEach((s,i)=>{
       const g=wgs2gcj(s.lat,s.lng);
       const m=new AMap.Marker({position:[g[1],g[0]],content:pinHTML(s,i),
@@ -747,10 +796,8 @@ function initAMap(){
       m.setMap(map); markers.push({m,s,i});
     });
     function applyVis(){
-      const z=map.getZoom();
-      markers.forEach(({m,s})=>pinVisible(s,curFilter,z)?m.show():m.hide());
+      markers.forEach(({m,s})=>pinVisible(s,curFilter)?m.show():m.hide());
     }
-    map.on('zoomend',applyVis);
     map.on('click',()=>{
       if(pickFrom){toast('已取消选择');pickFrom=null;return;}
       sheet.classList.remove('on');
@@ -762,16 +809,21 @@ function initAMap(){
         this.dayLine(f);
       },
       dayLine(f){
-        if(dayPoly){ map.remove(dayPoly); dayPoly=null; }
-        if(f==='all') return;
-        const pts=dayAnchors(f).map(s=>{ const g=wgs2gcj(s.lat,s.lng); return [g[1],g[0]]; });
-        if(pts.length<2) return;
-        dayPoly=new AMap.Polyline({path:pts,strokeColor:'#ff4b33',strokeWeight:3,
-          strokeOpacity:.5,lineJoin:'round',lineCap:'round',zIndex:60});
-        map.add(dayPoly);
+        if(dayPoly){ dayPoly.forEach(p=>map.remove(p)); dayPoly=null; }
+        const segs=targetSegments(f);
+        if(!segs.length) return;
+        dayPoly=segs.map(seg=>{
+          const ga=wgs2gcj(seg.a.lat,seg.a.lng), gb=wgs2gcj(seg.b.lat,seg.b.lng);
+          const p=new AMap.Polyline({path:[[ga[1],ga[0]],[gb[1],gb[0]]],
+            strokeColor:seg.prev?'#8e8e93':'#ff4b33',strokeWeight:4,
+            strokeOpacity:seg.prev?.55:.9,lineJoin:'round',lineCap:'round',zIndex:60});
+          map.add(p); return p;
+        });
       },
       refreshPins(){
-        markers.forEach(({m,s})=>m.setContent(pinHTML(s,0)));
+        markers.forEach(({m,s})=>{ m.setContent(pinHTML(s,0));
+          if(m.setzIndex) m.setzIndex(isTarget(s)?400:(isAnchor(s)?300:(s.d>=1&&s.d<=3?200:100))); });
+        this.dayLine(curFilter);
       },
       locate(lat,lng,acc){
         const g=wgs2gcj(lat,lng);
@@ -841,7 +893,7 @@ function initLeaflet(){
     let tiles=L.tileLayer(tileUrl(darkMQ.matches),{
       attribution:'© OpenStreetMap © CARTO',maxZoom:19}).addTo(map);
     const markers=[]; let line=null, dayPoly=null, locM=null, locC=null;
-    /* 全部标记直接显示（无聚合）；zoom<14 隐藏未排站防挤团 */
+    /* 全部标记直接显示（无聚合、不隐藏） */
     const pinLayer=L.layerGroup().addTo(map);
     located.forEach((s,i)=>{
       const icon=L.divIcon({className:'',html:pinHTML(s,i),iconSize:[0,0],iconAnchor:[0,0]});
@@ -851,14 +903,12 @@ function initLeaflet(){
       markers.push({m,s});
     });
     function applyFilter(f){
-      const z=map.getZoom();
       markers.forEach(({m,s})=>{
-        const vis=pinVisible(s,f,z), has=pinLayer.hasLayer(m);
+        const vis=pinVisible(s,f), has=pinLayer.hasLayer(m);
         if(vis&&!has) pinLayer.addLayer(m);
         else if(!vis&&has) pinLayer.removeLayer(m);
       });
     }
-    map.on('zoomend',()=>applyFilter(curFilter));
     applyFilter(curFilter);
     map.on('click',()=>{
       if(pickFrom){toast('已取消选择');pickFrom=null;return;}
@@ -871,18 +921,21 @@ function initLeaflet(){
         applyFilter(f); this.dayLine(f);
       },
       dayLine(f){
-        if(dayPoly){ map.removeLayer(dayPoly); dayPoly=null; }
-        if(f==='all') return;
-        const pts=dayAnchors(f).map(s=>[s.lat,s.lng]);
-        if(pts.length<2) return;
-        dayPoly=L.polyline(pts,{color:'#ff4b33',weight:3,opacity:.5,
-          lineCap:'round',lineJoin:'round'}).addTo(map);
-        dayPoly.bringToBack();
+        if(dayPoly){ dayPoly.forEach(p=>map.removeLayer(p)); dayPoly=null; }
+        const segs=targetSegments(f);
+        if(!segs.length) return;
+        dayPoly=segs.map(seg=>{
+          const p=L.polyline([[seg.a.lat,seg.a.lng],[seg.b.lat,seg.b.lng]],
+            {color:seg.prev?'#8e8e93':'#ff4b33',weight:4,opacity:seg.prev?.55:.9,
+             lineCap:'round',lineJoin:'round'}).addTo(map);
+          p.bringToBack(); return p;
+        });
       },
       refreshPins(){
-        markers.forEach(({m,s})=>m.setIcon(
-          L.divIcon({className:'',html:pinHTML(s,0),iconSize:[0,0],iconAnchor:[0,0]})));
-        applyFilter(curFilter);
+        markers.forEach(({m,s})=>{ m.setIcon(
+          L.divIcon({className:'',html:pinHTML(s,0),iconSize:[0,0],iconAnchor:[0,0]}));
+          m.setZIndexOffset(isTarget(s)?4000:(isAnchor(s)?3000:(s.d>=1&&s.d<=3?2000:1000))); });
+        applyFilter(curFilter); this.dayLine(curFilter);
       },
       locate(lat,lng,acc){
         if(locM) map.removeLayer(locM);
