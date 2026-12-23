@@ -271,7 +271,7 @@ function openSheet(s){
     ${s.av ? `<div class="row"><b>人均</b><span>¥${s.av}</span></div>` : ''}
     ${s.rt ? `<div class="row"><b>评分</b><span>${s.rt} 分</span></div>` : ''}
     ${s.ph ? `<div class="row"><b>电话</b><span>${s.ph}</span></div>` : ''}
-    <div class="row"><b>招牌</b><span>${s.m}</span></div>
+    ${s.m && s.m !== "—" ? `<div class="row"><b>招牌</b><span>${s.m}</span></div>` : ""}
     <div class="row"><b>排期</b><span>${DNAME[s.d]}${s.d === 0 ? '（地址待补）' : ''}</span></div>
     ${s.note ? `<div class="note">${s.note}</div>` : ''}
     <div class="miss">※ 营业/人均/评分/电话来自高德 POI，可能有变动，到店前建议再确认。</div>`;
