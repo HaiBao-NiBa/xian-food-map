@@ -125,12 +125,12 @@
     background:linear-gradient(155deg,#ff7a5c,var(--acc) 60%,#e83a24);
     border:2.5px solid #fff;
     box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 6px 18px rgba(255,75,51,.45)}
-  .pin.day{width:32px;height:32px;font-size:16px;
+  .pin.day{width:28px;height:28px;font-size:14px;
     background:linear-gradient(150deg,rgba(255,255,255,.92),rgba(255,255,255,.68));
     -webkit-backdrop-filter:blur(10px) saturate(170%);backdrop-filter:blur(10px) saturate(170%);
     border:1.5px solid rgba(255,255,255,.9);
     box-shadow:inset 0 1px 0 #fff,0 4px 14px rgba(0,0,0,.2)}
-  .pin.oth{width:24px;height:24px;font-size:12px;opacity:.82;
+  .pin.oth{width:19px;height:19px;font-size:10.5px;opacity:.68;
     background:rgba(255,255,255,.62);
     -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
     border:1px solid rgba(255,255,255,.75);box-shadow:0 2px 8px rgba(0,0,0,.14)}
@@ -256,19 +256,15 @@
     border:3px solid #fff;box-shadow:0 0 0 6px rgba(10,132,255,.25),0 3px 10px rgba(0,0,0,.3);
     transform:translate(-50%,-50%)}
 
-  /* 聚合气泡 */
-  .clusterbubble{width:40px;height:40px;border-radius:50%;transform:translate(-50%,-50%);
-    display:flex;align-items:center;justify-content:center;
-    font-size:14px;font-weight:700;color:#fff;cursor:pointer;
-    background:linear-gradient(155deg,rgba(255,122,92,.92),rgba(255,75,51,.92));
-    border:2.5px solid rgba(255,255,255,.9);
+  /* 锚点序号徽标（当天顺序） */
+  .pinbox{position:relative;display:flex}
+  .seqBadge{position:absolute;top:-8px;left:-8px;z-index:3;width:20px;height:20px;
+    border-radius:50%;background:linear-gradient(150deg,rgba(255,255,255,.96),rgba(255,255,255,.82));
     -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 6px 18px rgba(255,75,51,.4);
-    animation:pinPop .45s var(--spring-soft) both}
-  .marker-cluster{background:none!important}
-  .marker-cluster div{background:none!important;width:auto!important;height:auto!important;
-    margin:0!important;font:inherit!important}
-  .marker-cluster span{line-height:1!important}
+    border:1.5px solid var(--acc);color:var(--acc);
+    font-size:11.5px;font-weight:800;line-height:1;
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:inset 0 1px 0 #fff,0 3px 9px rgba(0,0,0,.28)}
 
   /* 已吃/跳过标记状态 */
   .pinwrap{position:relative}
@@ -540,6 +536,19 @@ function dayStations(f){
       return oa-ob||a.i-b.i;
     }).map(x=>x.s);
 }
+/* 当天锚点（按 o 顺序）与序号：路线线只连锚点，序号标在锚点标记上 */
+function dayAnchors(f){ return dayStations(f).filter(isAnchor); }
+function seqOf(s){
+  if(curFilter==='all'||!isAnchor(s)||String(s.d)!==String(curFilter)) return 0;
+  return dayAnchors(curFilter).indexOf(s)+1;
+}
+/* 未排站（非锚点、非11/12/13号行程站）：zoom<14 时隐藏，避免挤团 */
+const isOth = s => !isAnchor(s) && !(s.d>=1&&s.d<=3);
+function pinVisible(s,f,zoom){
+  if(!(f==='all'||String(s.d)===String(f))) return false;
+  if(isOth(s)&&zoom<14) return false;
+  return true;
+}
 function timeOf(s){
   const m=(s.note||'').match(/(\d{1,2}:\d{2})/);
   return m?m[1]:'';
@@ -597,16 +606,15 @@ function toast(msg){
 function pinHTML(s,i){
   const anc=isAnchor(s), day=s.d>=1&&s.d<=3;
   const cls=anc?'anchor':(day?'day':'oth');
-  const st=stateOf(s);
+  const st=stateOf(s), seq=seqOf(s);
   const delay=Math.min(i*22,650);
   return `<div class="pinwrap ${cls}${st?' '+st:''}" style="animation-delay:${delay}ms">`
+    + `<div class="pinbox">`
+    + (seq?`<div class="seqBadge">${seq}</div>`:'')
     + (st?`<div class="pinBadge ${st}">${st==='eaten'?'✓':'跳'}</div>`:'')
-    + `<div class="pin ${cls}">${s.e}</div>`
+    + `<div class="pin ${cls}">${s.e}</div></div>`
     + (anc?`<div class="pinlabel">${s.n.replace(/（.*?）/g,'')}</div>`:'')
     + `</div>`;
-}
-function clusterHTML(count){
-  return `<div class="clusterbubble">${count}</div>`;
 }
 function onPinClick(s){
   if (pickFrom && pickFrom.n!==s.n){ const a=pickFrom; pickFrom=null; planRoute(a,s); return; }
@@ -716,7 +724,7 @@ function initAMap(){
   return new Promise((resolve,reject)=>{
     const sc=document.createElement('script');
     sc.src='https://webapi.amap.com/maps?v=2.0&key=3a1251f09369e6a80349ad3df5ffeffc'
-         + '&plugin=AMap.Transfer,AMap.Walking,AMap.GeometryUtil,AMap.MarkerCluster';
+         + '&plugin=AMap.Transfer,AMap.Walking,AMap.GeometryUtil';
     const timer=setTimeout(()=>reject(new Error('amap timeout')),5000);
     sc.onerror=()=>{clearTimeout(timer);reject(new Error('amap load error'));};
     sc.onload=()=>{
@@ -730,83 +738,40 @@ function initAMap(){
     document.head.appendChild(sc);
   }).then(map=>{
     const markers=[]; let transfer=null, walk=null, dayPoly=null, locM=null, locC=null;
-    /* 锚点站独立标记不进聚合；其余进 MarkerCluster（插件不可用则全部普通标记） */
-    const useCluster=typeof AMap.MarkerCluster==='function';
-    let cluster=null, clusterData=[];
+    /* 全部标记直接显示（无聚合）；zoom<14 隐藏未排站防挤团 */
     located.forEach((s,i)=>{
-      if(useCluster&&!isAnchor(s)) return;
       const g=wgs2gcj(s.lat,s.lng);
       const m=new AMap.Marker({position:[g[1],g[0]],content:pinHTML(s,i),
         offset:new AMap.Pixel(0,0),zIndex:isAnchor(s)?300:(s.d>=1&&s.d<=3?200:100)});
       m.on('click',()=>onPinClick(s));
       m.setMap(map); markers.push({m,s,i});
     });
-    function clusterPoints(f){
-      return located.map((s,i)=>({s,i}))
-        .filter(x=>!isAnchor(x.s)&&(f==='all'||String(x.s.d)===f))
-        .map(x=>{ const g=wgs2gcj(x.s.lat,x.s.lng);
-          return {lnglat:[g[1],g[0]],shop:x.s,idx:x.i}; });
+    function applyVis(){
+      const z=map.getZoom();
+      markers.forEach(({m,s})=>pinVisible(s,curFilter,z)?m.show():m.hide());
     }
-    if(useCluster){
-      try{
-        cluster=new AMap.MarkerCluster(map,[],{
-          gridSize:70,maxZoom:17,
-          renderClusterMarker:function(ctx){
-            ctx.marker.setContent(clusterHTML(ctx.count));
-            ctx.marker.setOffset(new AMap.Pixel(0,0));
-            ctx.marker.setzIndex(250);
-          },
-          renderMarker:function(ctx){
-            const d=ctx.data[0], s=d.shop;
-            ctx.marker.setContent(pinHTML(s,0));
-            ctx.marker.setOffset(new AMap.Pixel(0,0));
-            ctx.marker.setzIndex(s.d>=1&&s.d<=3?200:100);
-            ctx.marker._shop=s;
-            if(!ctx.marker._bound){ ctx.marker._bound=true;
-              ctx.marker.on('click',()=>onPinClick(ctx.marker._shop)); }
-          }
-        });
-        cluster.on('click',e=>{
-          if(e&&e.lnglat) map.setZoomAndCenter(Math.min(map.getZoom()+2,18),e.lnglat);
-        });
-        clusterData=clusterPoints(curFilter);
-        cluster.setData(clusterData);
-      }catch(e){ cluster=null; }
-    }
-    if(useCluster&&!cluster){ /* 聚合初始化失败：补普通标记兜底 */
-      located.forEach((s,i)=>{
-        if(isAnchor(s)) return;
-        const g=wgs2gcj(s.lat,s.lng);
-        const m=new AMap.Marker({position:[g[1],g[0]],content:pinHTML(s,i),
-          offset:new AMap.Pixel(0,0),zIndex:s.d>=1&&s.d<=3?200:100});
-        m.on('click',()=>onPinClick(s));
-        m.setMap(map); markers.push({m,s,i});
-      });
-    }
+    map.on('zoomend',applyVis);
     map.on('click',()=>{
       if(pickFrom){toast('已取消选择');pickFrom=null;return;}
       sheet.classList.remove('on');
     });
     return { name:'高德底图',
       filter(f){
-        markers.forEach(({m,s})=>
-          (f==='all'||String(s.d)===f)?m.show():m.hide());
-        if(cluster){ clusterData=clusterPoints(f); cluster.setData(clusterData); }
+        markers.forEach(({m,s})=>m.setContent(pinHTML(s,0))); /* 刷新序号徽标 */
+        applyVis();
         this.dayLine(f);
       },
       dayLine(f){
         if(dayPoly){ map.remove(dayPoly); dayPoly=null; }
         if(f==='all') return;
-        const pts=dayStations(f).map(s=>{ const g=wgs2gcj(s.lat,s.lng); return [g[1],g[0]]; });
+        const pts=dayAnchors(f).map(s=>{ const g=wgs2gcj(s.lat,s.lng); return [g[1],g[0]]; });
         if(pts.length<2) return;
-        dayPoly=new AMap.Polyline({path:pts,strokeColor:'#ff4b33',strokeWeight:3.5,
-          strokeOpacity:.8,strokeStyle:'dashed',strokeDasharray:[8,7],
-          lineJoin:'round',lineCap:'round',zIndex:60});
+        dayPoly=new AMap.Polyline({path:pts,strokeColor:'#ff4b33',strokeWeight:3,
+          strokeOpacity:.5,lineJoin:'round',lineCap:'round',zIndex:60});
         map.add(dayPoly);
       },
       refreshPins(){
         markers.forEach(({m,s})=>m.setContent(pinHTML(s,0)));
-        if(cluster) cluster.setData(clusterData);
       },
       locate(lat,lng,acc){
         const g=wgs2gcj(lat,lng);
@@ -868,10 +833,7 @@ function initLeaflet(){
   return Promise.all([
     loadCSS('https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'),
     loadJS('https://unpkg.com/leaflet@1.9.4/dist/leaflet.js')
-  ]).then(()=>Promise.all([
-    loadCSS('https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css').catch(()=>{}),
-    loadJS('https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js').catch(()=>{})
-  ])).then(()=>{
+  ]).then(()=>{
     document.getElementById('map').innerHTML='';
     const map=L.map('map',{zoomControl:false,attributionControl:true})
       .setView([34.24,108.94],12);
@@ -879,15 +841,8 @@ function initLeaflet(){
     let tiles=L.tileLayer(tileUrl(darkMQ.matches),{
       attribution:'© OpenStreetMap © CARTO',maxZoom:19}).addTo(map);
     const markers=[]; let line=null, dayPoly=null, locM=null, locC=null;
-    /* 锚点独立图层不进聚合；其余进 markercluster（CDN 失败则普通标记） */
-    const anchorLayer=L.layerGroup().addTo(map);
-    const useCluster=typeof L.markerClusterGroup==='function';
-    const clusterLayer=useCluster?L.markerClusterGroup({
-      maxClusterRadius:64,disableClusteringAtZoom:17,showCoverageOnHover:false,
-      iconCreateFunction:function(c){
-        return L.divIcon({className:'',html:clusterHTML(c.getChildCount()),
-          iconSize:[0,0],iconAnchor:[0,0]});
-      }}).addTo(map):L.layerGroup().addTo(map);
+    /* 全部标记直接显示（无聚合）；zoom<14 隐藏未排站防挤团 */
+    const pinLayer=L.layerGroup().addTo(map);
     located.forEach((s,i)=>{
       const icon=L.divIcon({className:'',html:pinHTML(s,i),iconSize:[0,0],iconAnchor:[0,0]});
       const m=L.marker([s.lat,s.lng],{icon:icon,
@@ -896,26 +851,32 @@ function initLeaflet(){
       markers.push({m,s});
     });
     function applyFilter(f){
-      anchorLayer.clearLayers(); clusterLayer.clearLayers();
+      const z=map.getZoom();
       markers.forEach(({m,s})=>{
-        if(!(f==='all'||String(s.d)===f)) return;
-        (isAnchor(s)?anchorLayer:clusterLayer).addLayer(m);
+        const vis=pinVisible(s,f,z), has=pinLayer.hasLayer(m);
+        if(vis&&!has) pinLayer.addLayer(m);
+        else if(!vis&&has) pinLayer.removeLayer(m);
       });
     }
+    map.on('zoomend',()=>applyFilter(curFilter));
     applyFilter(curFilter);
     map.on('click',()=>{
       if(pickFrom){toast('已取消选择');pickFrom=null;return;}
       sheet.classList.remove('on');
     });
     return { name:'备用底图',
-      filter(f){ applyFilter(f); this.dayLine(f); },
+      filter(f){
+        markers.forEach(({m,s})=>m.setIcon(
+          L.divIcon({className:'',html:pinHTML(s,0),iconSize:[0,0],iconAnchor:[0,0]})));
+        applyFilter(f); this.dayLine(f);
+      },
       dayLine(f){
         if(dayPoly){ map.removeLayer(dayPoly); dayPoly=null; }
         if(f==='all') return;
-        const pts=dayStations(f).map(s=>[s.lat,s.lng]);
+        const pts=dayAnchors(f).map(s=>[s.lat,s.lng]);
         if(pts.length<2) return;
-        dayPoly=L.polyline(pts,{color:'#ff4b33',weight:3.5,opacity:.8,
-          dashArray:'8 7',lineCap:'round',lineJoin:'round'}).addTo(map);
+        dayPoly=L.polyline(pts,{color:'#ff4b33',weight:3,opacity:.5,
+          lineCap:'round',lineJoin:'round'}).addTo(map);
         dayPoly.bringToBack();
       },
       refreshPins(){
