@@ -74,12 +74,10 @@
 
 <div class="bar" id="chips">
   <div class="chip on" data-f="all">全部</div>
-  <div class="chip" data-f="13">13号</div>
-  <div class="chip" data-f="14">14号</div>
-  <div class="chip" data-f="15">15号</div>
-  <div class="chip" data-f="4">待排 11</div>
-  <div class="chip" data-f="5">地铁站 3</div>
-  <div class="chip" data-f="0">未定位 23</div>
+  <div class="chip" data-f="1">11号</div>
+  <div class="chip" data-f="2">12号</div>
+  <div class="chip" data-f="3">13号</div>
+
   <div class="chip" id="btnHui">回坊放大</div>
 </div>
 
@@ -171,6 +169,7 @@ const SHOPS = [
   {n:"隐厨一品鱼宴", e:"🐟", d:0, c:"鱼宴", a:"未定位", addr:"—", lat:null, lng:null, h:"待核实", m:"鱼宴", t:"待定", note:"无地址。"},
   {n:"鹏文铜锅涮肉", e:"🫕", d:0, c:"涮肉", a:"未定位", addr:"—", lat:null, lng:null, h:"待核实", m:"铜锅涮肉", t:"待定", note:"无地址。"},
   {n:"花世界小院烤肉", e:"🍢", d:0, c:"烤肉", a:"未定位", addr:"—", lat:null, lng:null, h:"待核实", m:"小院烤肉", t:"待定", note:"「花世界」需确认是哪个小区。"},
+  {n:"西北大学长安校区", e:"🎓", d:5, c:"校区", a:"长安区", addr:"长安区学府大道1号", lat:34.1525, lng:108.8800, h:"—", m:"—", t:"—", note:"同学的学校，汇合/落脚点。坐标为校园中心近似。"},
   // —— 地铁站参考点 ——
   {n:"南稍门地铁站", e:"🚇", d:5, c:"地铁", a:"碑林区", addr:"南稍门十字（2号线/5号线换乘）", lat:34.2534, lng:108.9443, h:"—", m:"—", t:"—", note:"2号线、5号线换乘站；7个出入口，E口不启用。"},
   {n:"公园南路地铁站", e:"🚇", d:5, c:"地铁", a:"新城区/碑林区交界", addr:"咸宁中路与公园南路交叉口", lat:34.2380, lng:108.9700, h:"—", m:"—", t:"—", note:"6号线，2022-12-29 投用；4个出入口。"},
@@ -181,7 +180,7 @@ const ICON_NAV = '<svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path 
 const ICON_ROUTE = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="19" r="2.6" fill="#fff" stroke="none"/><circle cx="18" cy="5" r="2.6" fill="#fff" stroke="none"/><path d="M8.4 17.2h5.2a4 4 0 0 0 0-8H10a3.4 3.4 0 0 1 0-6.8h5.6"/></svg>';
 
 const DAYC = {1:"d13", 2:"d14", 3:"d15", 0:"d0", 4:"d4", 5:"d5"};
-const DNAME = {1:"13号", 2:"14号", 3:"15号", 0:"未定位", 4:"待排", 5:"地铁站"};
+const DNAME = {1:"11号", 2:"12号", 3:"13号", 0:"未定位", 4:"待排", 5:"参考点"};
 
 /* WGS-84 -> GCJ-02 */
 const PI=Math.PI, A=6378245.0, EE=0.00669342162296594323;
@@ -205,7 +204,7 @@ function wgs2gcj(lat,lng){
 }
 
 const map = new AMap.Map('map', {
-  zoom: 13, center: [108.9463, 34.2674], viewMode: '2D', resizeEnable: true,
+  zoom: 12, center: [108.9100, 34.2050], viewMode: '2D', resizeEnable: true,
   mapStyle: 'amap://styles/normal', showLabel: true
 });
 
