@@ -214,6 +214,115 @@
     max-width:calc(100vw - 32px);transition:all .45s var(--spring)}
   #toast.show{opacity:1;transform:translate(-50%,0) scale(1)}
 
+
+  /* 时间轴条 */
+  #timeline{position:fixed;z-index:990;left:12px;right:12px;
+    bottom:calc(72px + env(safe-area-inset-bottom));border-radius:24px;
+    padding:10px 14px 8px;display:none;overflow-x:auto;scrollbar-width:none;
+    animation:riseIn2 .55s var(--spring) both}
+  #timeline.show{display:block}
+  #timeline::-webkit-scrollbar{display:none}
+  #tlTrack{display:flex;align-items:flex-start;min-width:min-content;position:relative;padding-top:2px}
+  #tlTrack::before{content:"";position:absolute;left:8px;right:8px;top:9px;height:2px;
+    background:linear-gradient(90deg,transparent,rgba(255,75,51,.45) 8%,rgba(255,75,51,.45) 92%,transparent);
+    border-radius:2px}
+  .tlNode{position:relative;flex:0 0 auto;width:74px;text-align:center;cursor:pointer;
+    padding:0 2px;transition:transform .25s var(--spring-soft)}
+  .tlNode:active{transform:scale(.92)}
+  .tlDot{width:12px;height:12px;border-radius:50%;margin:2px auto 4px;
+    background:rgba(255,255,255,.85);border:2px solid var(--ink3);
+    box-shadow:0 2px 6px rgba(0,0,0,.18);position:relative;z-index:1}
+  .tlNode.anc .tlDot{width:16px;height:16px;margin-top:0;border-color:#fff;
+    background:linear-gradient(155deg,#ff7a5c,var(--acc));
+    box-shadow:0 3px 10px rgba(255,75,51,.5)}
+  .tlNode.eaten .tlDot{background:#34c759;border-color:#fff}
+  .tlNode.skip{opacity:.42}
+  .tlNode.skip .tlDot{background:var(--ink3)}
+  .tlTime{font-size:10.5px;font-weight:700;color:var(--acc);line-height:1.2;min-height:13px}
+  .tlName{font-size:10.5px;color:var(--ink2);line-height:1.3;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .tlNode.anc .tlName{color:var(--ink);font-weight:600}
+
+  /* 定位按钮 */
+  #locBtn{position:fixed;z-index:1060;left:14px;
+    bottom:calc(78px + env(safe-area-inset-bottom));
+    width:48px;height:48px;border-radius:50%;border:1px solid rgba(255,255,255,.55);
+    cursor:pointer;display:flex;align-items:center;justify-content:center;
+    color:var(--ink);transition:transform .3s var(--spring-soft);
+    animation:riseIn2 .7s .2s var(--spring) both}
+  #locBtn:active{transform:scale(.9)}
+  #locBtn svg{width:21px;height:21px}
+  .locDot{width:18px;height:18px;border-radius:50%;background:#0a84ff;
+    border:3px solid #fff;box-shadow:0 0 0 6px rgba(10,132,255,.25),0 3px 10px rgba(0,0,0,.3);
+    transform:translate(-50%,-50%)}
+
+  /* 聚合气泡 */
+  .clusterbubble{width:40px;height:40px;border-radius:50%;transform:translate(-50%,-50%);
+    display:flex;align-items:center;justify-content:center;
+    font-size:14px;font-weight:700;color:#fff;cursor:pointer;
+    background:linear-gradient(155deg,rgba(255,122,92,.92),rgba(255,75,51,.92));
+    border:2.5px solid rgba(255,255,255,.9);
+    -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 6px 18px rgba(255,75,51,.4);
+    animation:pinPop .45s var(--spring-soft) both}
+  .marker-cluster{background:none!important}
+  .marker-cluster div{background:none!important;width:auto!important;height:auto!important;
+    margin:0!important;font:inherit!important}
+  .marker-cluster span{line-height:1!important}
+
+  /* 已吃/跳过标记状态 */
+  .pinwrap{position:relative}
+  .pinBadge{position:absolute;top:-7px;right:-9px;z-index:2;min-width:18px;height:18px;
+    padding:0 4px;border-radius:999px;font-size:10px;font-weight:700;color:#fff;
+    display:flex;align-items:center;justify-content:center;border:2px solid #fff;
+    box-shadow:0 2px 7px rgba(0,0,0,.28)}
+  .pinBadge.eaten{background:#34c759}
+  .pinBadge.skip{background:#8e8e93}
+  .pinwrap.eaten .pin{filter:saturate(.55)}
+  .pinwrap.skip{opacity:.45;filter:grayscale(.85)}
+  .stateBtns{display:flex;gap:10px;margin:0 0 12px}
+  .btn.state{padding:11px 6px;font-size:13.5px}
+  .btn.state.on-eaten{background:linear-gradient(160deg,#4cd964,#28a745);color:#fff;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 6px 18px rgba(52,199,89,.35)}
+  .btn.state.on-skip{background:linear-gradient(160deg,#636366,#3a3a3c);color:#fff;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 6px 18px rgba(0,0,0,.3)}
+
+  /* 暗色模式：液态玻璃暗色版 */
+  @media (prefers-color-scheme:dark){
+    :root{--ink:#f5f5f7;--ink2:#a1a1a6;--ink3:#6e6e73;--fill:rgba(120,120,128,.24)}
+    html,body{background:#101012}
+    .leaflet-container{background:#101012}
+    .leaflet-control-attribution{background:rgba(28,28,30,.6)!important;color:#6e6e73}
+    .leaflet-control-attribution a{color:#6e6e73}
+    .glass{background:linear-gradient(135deg,rgba(44,44,46,.62),rgba(28,28,30,.42) 55%,rgba(36,36,38,.5));
+      border-color:rgba(255,255,255,.18);
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -1px 0 rgba(255,255,255,.08),
+        inset 1px 0 0 rgba(255,255,255,.14),inset -1px 0 0 rgba(255,255,255,.06),
+        0 10px 36px rgba(0,0,0,.5),0 2px 8px rgba(0,0,0,.35)}
+    .glass::before{background:linear-gradient(115deg,rgba(255,255,255,.16),rgba(255,255,255,0) 42%)}
+    @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+      .glass{background:rgba(28,28,30,.94)}}
+    #search{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.14)}
+    #search:focus{background:rgba(255,255,255,.14)}
+    #sres>div+div{border-top-color:rgba(255,255,255,.07)}
+    #sres>div:active{background:rgba(255,255,255,.1)}
+    #chipInd{background:linear-gradient(180deg,#f5f5f7,#d8d8dc)}
+    .chip.on{color:#1d1d1f}
+    .pin.day{background:linear-gradient(150deg,rgba(58,58,60,.92),rgba(40,40,42,.78));
+      border-color:rgba(255,255,255,.35);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 4px 14px rgba(0,0,0,.45)}
+    .pin.oth{background:rgba(44,44,46,.72);border-color:rgba(255,255,255,.22)}
+    .pinlabel{background:linear-gradient(135deg,rgba(44,44,46,.78),rgba(28,28,30,.6));
+      border-color:rgba(255,255,255,.22);
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 3px 10px rgba(0,0,0,.4)}
+    .row{border-top-color:rgba(255,255,255,.08)}
+    .row.pick:active{background:rgba(255,255,255,.09)}
+    .note{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.12);color:#d8d8dc}
+    .btn.sub2{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.18);
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 4px 14px rgba(0,0,0,.3)}
+    #sheet .grab{background:rgba(235,235,245,.3)}
+    .tlDot{background:#3a3a3c;border-color:#6e6e73}
+  }
+
   @media (min-width:768px){
     #top{right:auto;width:420px}
     #sheet{left:auto;right:16px;width:400px;bottom:16px;transform-origin:bottom right}
@@ -245,6 +354,8 @@
   <div class="chip" id="btnHui">回坊放大</div>
 </div>
 
+<div id="timeline" class="glass"><div id="tlTrack"></div></div>
+<button id="locBtn" class="glass" aria-label="定位我" title="定位我"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/><circle cx="12" cy="12" r="7"/></svg></button>
 <button id="fab"><svg viewBox="0 0 24 24" fill="#fff" width="17" height="17" aria-hidden="true"><path d="M21.6 2.4 2.9 9.7c-.9.4-.8 1.6.1 1.9l7 2.2 2.2 7c.3.9 1.5 1 1.9.1l7.3-18.7c.3-.8-.5-1.5-1.3-1.2z"/></svg><span>路线</span></button>
 
 <div id="routeline" class="glass"><button class="clr" onclick="clearRoute()" aria-label="关闭并清除路线">✕ 清除</button><div id="rlbody">规划中…</div></div>
@@ -358,6 +469,7 @@ const SHOPS = [
   {n:"西安悦秀城", e:"🏬", d:1, c:"商圈", a:"长安区", addr:"学府大街与书香路十字西北角", lat:34.15082, lng:108.89108, h:"10:00-20:00", m:"—", t:"—", note:"11号上午寄存行李（高德营业10:00-20:00，以现场为准）"}
 ];
 
+
 const ICON_NAV = '<svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M21.6 2.4 2.9 9.7c-.9.4-.8 1.6.1 1.9l7 2.2 2.2 7c.3.9 1.5 1 1.9.1l7.3-18.7c.3-.8-.5-1.5-1.3-1.2z"/></svg>';
 const ICON_ROUTE = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="19" r="2.6" fill="#fff" stroke="none"/><circle cx="18" cy="5" r="2.6" fill="#fff" stroke="none"/><path d="M8.4 17.2h5.2a4 4 0 0 0 0-8H10a3.4 3.4 0 0 1 0-6.8h5.6"/></svg>';
 
@@ -397,6 +509,84 @@ const sheet=document.getElementById('sheet'), sheetBody=document.getElementById(
 const rl=document.getElementById('routeline'), rlbody=document.getElementById('rlbody');
 let pickFrom=null, engine=null, curFilter='all', sheetMode=null;
 
+/* 已吃/跳过状态（localStorage 持久化） */
+const STATE_KEY='xian-food-state-v1';
+let shopState={};
+try{ shopState=JSON.parse(localStorage.getItem(STATE_KEY)||'{}')||{}; }catch(e){ shopState={}; }
+function saveState(){ try{ localStorage.setItem(STATE_KEY,JSON.stringify(shopState)); }catch(e){} }
+function stateOf(s){ return shopState[s.n]||''; }
+function toggleState(n,st){
+  if(shopState[n]===st) delete shopState[n]; else shopState[n]=st;
+  saveState();
+  if(engine&&engine.refreshPins) engine.refreshPins();
+  renderTimeline();
+  const s=findShop(n); if(s) syncStateBtns(s);
+}
+function syncStateBtns(s){
+  const st=stateOf(s);
+  const be=document.getElementById('btnEaten'), bs=document.getElementById('btnSkip');
+  if(be){ be.className='btn sub2 state'+(st==='eaten'?' on-eaten':'');
+          be.textContent=st==='eaten'?'已吃 ✓（点取消）':'标记已吃 ✓'; }
+  if(bs){ bs.className='btn sub2 state'+(st==='skip'?' on-skip':'');
+          bs.textContent=st==='skip'?'已跳过（点取消）':'跳过这家'; }
+}
+
+/* 当天站点：按 o 顺序，无 o 排后面（同 o 保持数据顺序） */
+function dayStations(f){
+  return located.filter(s=>String(s.d)===String(f))
+    .map((s,i)=>({s,i}))
+    .sort((a,b)=>{
+      const oa=a.s.o?parseInt(a.s.o,10):999, ob=b.s.o?parseInt(b.s.o,10):999;
+      return oa-ob||a.i-b.i;
+    }).map(x=>x.s);
+}
+function timeOf(s){
+  const m=(s.note||'').match(/(\d{1,2}:\d{2})/);
+  return m?m[1]:'';
+}
+/* 时间轴条 */
+function renderTimeline(){
+  const tl=document.getElementById('timeline'), track=document.getElementById('tlTrack');
+  if(curFilter==='all'){ tl.classList.remove('show'); track.innerHTML=''; return; }
+  const list=dayStations(curFilter);
+  track.innerHTML=list.map(s=>{
+    const anc=isAnchor(s), st=stateOf(s);
+    const label=anc?(timeOf(s)||'锚点'):(timeOf(s)||'可选');
+    return `<div class="tlNode${anc?' anc':''}${st?' '+st:''}" data-n="${s.n}">`
+      +`<div class="tlDot"></div><div class="tlTime">${label}</div>`
+      +`<div class="tlName">${s.n.replace(/（.*?）/g,'')}</div></div>`;
+  }).join('');
+  track.querySelectorAll('.tlNode').forEach(el=>el.onclick=()=>{
+    const s=findShop(el.dataset.n); if(s) openSheet(s);
+  });
+  tl.classList.add('show');
+}
+
+/* 暗色模式跟随系统 */
+const darkMQ=window.matchMedia('(prefers-color-scheme: dark)');
+function applyDark(){ if(engine&&engine.setDark) engine.setDark(darkMQ.matches); }
+if(darkMQ.addEventListener) darkMQ.addEventListener('change',applyDark);
+
+/* 定位我 */
+function fmtDist(m){ return m<1000?Math.round(m)+' 米':(m/1000).toFixed(1)+' 公里'; }
+document.getElementById('locBtn').onclick=()=>{
+  if(!navigator.geolocation){ toast('这个浏览器不支持定位'); return; }
+  toast('定位中…');
+  navigator.geolocation.getCurrentPosition(pos=>{
+    const me={lat:pos.coords.latitude,lng:pos.coords.longitude};
+    if(engine&&engine.locate) engine.locate(me.lat,me.lng,pos.coords.accuracy||0);
+    const pool=(curFilter!=='all'?dayStations(curFilter)
+      :located.filter(s=>s.d>=1&&s.d<=3))
+      .filter(s=>isAnchor(s)&&!stateOf(s));
+    const list=pool.length?pool:located.filter(s=>isAnchor(s));
+    let best=null,bd=1e18;
+    list.forEach(s=>{ const d=haversine(me,s); if(d<bd){bd=d;best=s;} });
+    toast(best?('已定位 · 离下一锚点「'+best.n.replace(/（.*?）/g,'')+'」约 '+fmtDist(bd)):'已定位');
+  },err=>{
+    toast(err&&err.code===1?'定位被拒绝了，在浏览器设置里允许定位后再试':'定位失败，检查一下网络和定位开关');
+  },{enableHighAccuracy:true,timeout:9000,maximumAge:30000});
+};
+
 function findShop(n){ return SHOPS.find(x => x.n === n); }
 function toast(msg){
   const t=document.getElementById('toast');
@@ -407,11 +597,16 @@ function toast(msg){
 function pinHTML(s,i){
   const anc=isAnchor(s), day=s.d>=1&&s.d<=3;
   const cls=anc?'anchor':(day?'day':'oth');
+  const st=stateOf(s);
   const delay=Math.min(i*22,650);
-  return `<div class="pinwrap ${cls}" style="animation-delay:${delay}ms">`
+  return `<div class="pinwrap ${cls}${st?' '+st:''}" style="animation-delay:${delay}ms">`
+    + (st?`<div class="pinBadge ${st}">${st==='eaten'?'✓':'跳'}</div>`:'')
     + `<div class="pin ${cls}">${s.e}</div>`
     + (anc?`<div class="pinlabel">${s.n.replace(/（.*?）/g,'')}</div>`:'')
     + `</div>`;
+}
+function clusterHTML(count){
+  return `<div class="clusterbubble">${count}</div>`;
 }
 function onPinClick(s){
   if (pickFrom && pickFrom.n!==s.n){ const a=pickFrom; pickFrom=null; planRoute(a,s); return; }
@@ -441,6 +636,10 @@ function openSheet(s){
       <a class="btn main" href="${navUrlOf(s)}">${ICON_NAV}<span>用高德导航到这里</span></a>
       <button class="btn sub2" onclick="startPick('${s.n}')">${ICON_ROUTE}<span>从这里去别家</span></button>
     </div>
+    <div class="stateBtns">
+      <button class="btn sub2 state" id="btnEaten" onclick="toggleState('${s.n}','eaten')"></button>
+      <button class="btn sub2 state" id="btnSkip" onclick="toggleState('${s.n}','skip')"></button>
+    </div>
     <div class="row"><b>地址</b><span>${s.addr}</span></div>
     ${s.pad&&s.pad!==s.addr?`<div class="row"><b>高德址</b><span>${s.pad}</span></div>`:''}
     <div class="row"><b>营业</b><span>${s.h||'—'}</span></div>
@@ -451,6 +650,7 @@ function openSheet(s){
     <div class="row"><b>排期</b><span>${DNAME[s.d]}${s.o?' · 第'+s.o+'站':''}${s.d===0?'（地址待补）':''}</span></div>
     ${s.note?`<div class="note">${s.note}</div>`:''}
     <div class="miss">※ 营业/人均/评分/电话来自高德 POI，可能有变动，到店前建议再确认。</div>`;
+  syncStateBtns(s);
   sheetMode='detail';
   document.getElementById('sres').classList.remove('show');
   sheet.scrollTop=0; sheet.classList.add('on');
@@ -516,34 +716,111 @@ function initAMap(){
   return new Promise((resolve,reject)=>{
     const sc=document.createElement('script');
     sc.src='https://webapi.amap.com/maps?v=2.0&key=3a1251f09369e6a80349ad3df5ffeffc'
-         + '&plugin=AMap.Transfer,AMap.Walking,AMap.GeometryUtil';
+         + '&plugin=AMap.Transfer,AMap.Walking,AMap.GeometryUtil,AMap.MarkerCluster';
     const timer=setTimeout(()=>reject(new Error('amap timeout')),5000);
     sc.onerror=()=>{clearTimeout(timer);reject(new Error('amap load error'));};
     sc.onload=()=>{
       try{
         const map=new AMap.Map('map',{zoom:12,center:[108.94,34.24],viewMode:'2D',
-          resizeEnable:true,mapStyle:'amap://styles/normal',showLabel:true});
+          resizeEnable:true,mapStyle:darkMQ.matches?'amap://styles/dark':'amap://styles/normal',showLabel:true});
         const done=setTimeout(()=>reject(new Error('amap tiles timeout')),4500);
         map.on('complete',()=>{clearTimeout(timer);clearTimeout(done);resolve(map);});
       }catch(e){clearTimeout(timer);reject(e);}
     };
     document.head.appendChild(sc);
   }).then(map=>{
-    const markers=[]; let transfer=null, walk=null;
+    const markers=[]; let transfer=null, walk=null, dayPoly=null, locM=null, locC=null;
+    /* 锚点站独立标记不进聚合；其余进 MarkerCluster（插件不可用则全部普通标记） */
+    const useCluster=typeof AMap.MarkerCluster==='function';
+    let cluster=null, clusterData=[];
     located.forEach((s,i)=>{
+      if(useCluster&&!isAnchor(s)) return;
       const g=wgs2gcj(s.lat,s.lng);
       const m=new AMap.Marker({position:[g[1],g[0]],content:pinHTML(s,i),
         offset:new AMap.Pixel(0,0),zIndex:isAnchor(s)?300:(s.d>=1&&s.d<=3?200:100)});
       m.on('click',()=>onPinClick(s));
-      m.setMap(map); markers.push({m,s});
+      m.setMap(map); markers.push({m,s,i});
     });
+    function clusterPoints(f){
+      return located.map((s,i)=>({s,i}))
+        .filter(x=>!isAnchor(x.s)&&(f==='all'||String(x.s.d)===f))
+        .map(x=>{ const g=wgs2gcj(x.s.lat,x.s.lng);
+          return {lnglat:[g[1],g[0]],shop:x.s,idx:x.i}; });
+    }
+    if(useCluster){
+      try{
+        cluster=new AMap.MarkerCluster(map,[],{
+          gridSize:70,maxZoom:17,
+          renderClusterMarker:function(ctx){
+            ctx.marker.setContent(clusterHTML(ctx.count));
+            ctx.marker.setOffset(new AMap.Pixel(0,0));
+            ctx.marker.setzIndex(250);
+          },
+          renderMarker:function(ctx){
+            const d=ctx.data[0], s=d.shop;
+            ctx.marker.setContent(pinHTML(s,0));
+            ctx.marker.setOffset(new AMap.Pixel(0,0));
+            ctx.marker.setzIndex(s.d>=1&&s.d<=3?200:100);
+            ctx.marker._shop=s;
+            if(!ctx.marker._bound){ ctx.marker._bound=true;
+              ctx.marker.on('click',()=>onPinClick(ctx.marker._shop)); }
+          }
+        });
+        cluster.on('click',e=>{
+          if(e&&e.lnglat) map.setZoomAndCenter(Math.min(map.getZoom()+2,18),e.lnglat);
+        });
+        clusterData=clusterPoints(curFilter);
+        cluster.setData(clusterData);
+      }catch(e){ cluster=null; }
+    }
+    if(useCluster&&!cluster){ /* 聚合初始化失败：补普通标记兜底 */
+      located.forEach((s,i)=>{
+        if(isAnchor(s)) return;
+        const g=wgs2gcj(s.lat,s.lng);
+        const m=new AMap.Marker({position:[g[1],g[0]],content:pinHTML(s,i),
+          offset:new AMap.Pixel(0,0),zIndex:s.d>=1&&s.d<=3?200:100});
+        m.on('click',()=>onPinClick(s));
+        m.setMap(map); markers.push({m,s,i});
+      });
+    }
     map.on('click',()=>{
       if(pickFrom){toast('已取消选择');pickFrom=null;return;}
       sheet.classList.remove('on');
     });
     return { name:'高德底图',
-      filter(f){ markers.forEach(({m,s})=>
-        (f==='all'||String(s.d)===f)?m.show():m.hide()); },
+      filter(f){
+        markers.forEach(({m,s})=>
+          (f==='all'||String(s.d)===f)?m.show():m.hide());
+        if(cluster){ clusterData=clusterPoints(f); cluster.setData(clusterData); }
+        this.dayLine(f);
+      },
+      dayLine(f){
+        if(dayPoly){ map.remove(dayPoly); dayPoly=null; }
+        if(f==='all') return;
+        const pts=dayStations(f).map(s=>{ const g=wgs2gcj(s.lat,s.lng); return [g[1],g[0]]; });
+        if(pts.length<2) return;
+        dayPoly=new AMap.Polyline({path:pts,strokeColor:'#ff4b33',strokeWeight:3.5,
+          strokeOpacity:.8,strokeStyle:'dashed',strokeDasharray:[8,7],
+          lineJoin:'round',lineCap:'round',zIndex:60});
+        map.add(dayPoly);
+      },
+      refreshPins(){
+        markers.forEach(({m,s})=>m.setContent(pinHTML(s,0)));
+        if(cluster) cluster.setData(clusterData);
+      },
+      locate(lat,lng,acc){
+        const g=wgs2gcj(lat,lng);
+        if(locM) map.remove(locM);
+        if(locC) map.remove(locC);
+        locM=new AMap.Marker({position:[g[1],g[0]],
+          content:'<div class="locDot"></div>',offset:new AMap.Pixel(0,0),zIndex:500});
+        map.add(locM);
+        if(acc>0){ locC=new AMap.Circle({center:[g[1],g[0]],radius:acc,
+          strokeColor:'#0a84ff',strokeWeight:1,strokeOpacity:.5,
+          fillColor:'#0a84ff',fillOpacity:.12,zIndex:40}); map.add(locC); }
+        map.setZoomAndCenter(Math.max(map.getZoom(),15),[g[1],g[0]]);
+      },
+      setDark(d){ try{ map.setMapStyle(d?'amap://styles/dark':'amap://styles/normal'); }catch(e){} },
       focus(s){ const g=wgs2gcj(s.lat,s.lng);
         map.setZoomAndCenter(Math.max(map.getZoom(),15),[g[1],g[0]]); },
       hui(){ const g=wgs2gcj(34.2655,108.9410); map.setZoomAndCenter(16,[g[1],g[0]]); },
@@ -591,29 +868,77 @@ function initLeaflet(){
   return Promise.all([
     loadCSS('https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'),
     loadJS('https://unpkg.com/leaflet@1.9.4/dist/leaflet.js')
-  ]).then(()=>{
+  ]).then(()=>Promise.all([
+    loadCSS('https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css').catch(()=>{}),
+    loadJS('https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js').catch(()=>{})
+  ])).then(()=>{
     document.getElementById('map').innerHTML='';
     const map=L.map('map',{zoomControl:false,attributionControl:true})
       .setView([34.24,108.94],12);
-    L.tileLayer('https://basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{
+    const tileUrl=d=>'https://basemaps.cartocdn.com/'+(d?'dark_all':'light_all')+'/{z}/{x}/{y}{r}.png';
+    let tiles=L.tileLayer(tileUrl(darkMQ.matches),{
       attribution:'© OpenStreetMap © CARTO',maxZoom:19}).addTo(map);
-    const markers=[]; let line=null;
+    const markers=[]; let line=null, dayPoly=null, locM=null, locC=null;
+    /* 锚点独立图层不进聚合；其余进 markercluster（CDN 失败则普通标记） */
+    const anchorLayer=L.layerGroup().addTo(map);
+    const useCluster=typeof L.markerClusterGroup==='function';
+    const clusterLayer=useCluster?L.markerClusterGroup({
+      maxClusterRadius:64,disableClusteringAtZoom:17,showCoverageOnHover:false,
+      iconCreateFunction:function(c){
+        return L.divIcon({className:'',html:clusterHTML(c.getChildCount()),
+          iconSize:[0,0],iconAnchor:[0,0]});
+      }}).addTo(map):L.layerGroup().addTo(map);
     located.forEach((s,i)=>{
       const icon=L.divIcon({className:'',html:pinHTML(s,i),iconSize:[0,0],iconAnchor:[0,0]});
       const m=L.marker([s.lat,s.lng],{icon:icon,
         zIndexOffset:isAnchor(s)?3000:(s.d>=1&&s.d<=3?2000:1000)});
       m.on('click',()=>onPinClick(s));
-      m.addTo(map); markers.push({m,s});
+      markers.push({m,s});
     });
+    function applyFilter(f){
+      anchorLayer.clearLayers(); clusterLayer.clearLayers();
+      markers.forEach(({m,s})=>{
+        if(!(f==='all'||String(s.d)===f)) return;
+        (isAnchor(s)?anchorLayer:clusterLayer).addLayer(m);
+      });
+    }
+    applyFilter(curFilter);
     map.on('click',()=>{
       if(pickFrom){toast('已取消选择');pickFrom=null;return;}
       sheet.classList.remove('on');
     });
     return { name:'备用底图',
-      filter(f){ markers.forEach(({m,s})=>{
-        const show=f==='all'||String(s.d)===f;
-        if(show&&!map.hasLayer(m)) m.addTo(map);
-        if(!show&&map.hasLayer(m)) map.removeLayer(m); }); },
+      filter(f){ applyFilter(f); this.dayLine(f); },
+      dayLine(f){
+        if(dayPoly){ map.removeLayer(dayPoly); dayPoly=null; }
+        if(f==='all') return;
+        const pts=dayStations(f).map(s=>[s.lat,s.lng]);
+        if(pts.length<2) return;
+        dayPoly=L.polyline(pts,{color:'#ff4b33',weight:3.5,opacity:.8,
+          dashArray:'8 7',lineCap:'round',lineJoin:'round'}).addTo(map);
+        dayPoly.bringToBack();
+      },
+      refreshPins(){
+        markers.forEach(({m,s})=>m.setIcon(
+          L.divIcon({className:'',html:pinHTML(s,0),iconSize:[0,0],iconAnchor:[0,0]})));
+        applyFilter(curFilter);
+      },
+      locate(lat,lng,acc){
+        if(locM) map.removeLayer(locM);
+        if(locC) map.removeLayer(locC);
+        locM=L.marker([lat,lng],{icon:L.divIcon({className:'',
+          html:'<div class="locDot"></div>',iconSize:[0,0],iconAnchor:[0,0]}),
+          zIndexOffset:5000,interactive:false}).addTo(map);
+        if(acc>0) locC=L.circle([lat,lng],{radius:acc,color:'#0a84ff',weight:1,
+          opacity:.5,fillColor:'#0a84ff',fillOpacity:.12,interactive:false}).addTo(map);
+        map.flyTo([lat,lng],Math.max(map.getZoom(),15),{duration:.85});
+      },
+      setDark(d){
+        map.removeLayer(tiles);
+        tiles=L.tileLayer(tileUrl(d),{
+          attribution:'© OpenStreetMap © CARTO',maxZoom:19}).addTo(map);
+        tiles.bringToBack();
+      },
       focus(s){ map.flyTo([s.lat,s.lng],Math.max(map.getZoom(),16),{duration:.85}); },
       hui(){ map.flyTo([34.2655,108.9410],16,{duration:.85}); },
       clearRoute(){ if(line){map.removeLayer(line);line=null;} },
@@ -635,7 +960,8 @@ function initLeaflet(){
 let engineKind=null;
 function setEngine(eng,kind){
   engine=eng; engineKind=kind;
-  if(curFilter!=='all') eng.filter(curFilter);
+  eng.filter(curFilter);
+  applyDark();
 }
 function boot(force){
   const tryAMap=()=>initAMap().then(e=>setEngine(e,'amap'));
@@ -645,10 +971,6 @@ function boot(force){
   if(force==='amap') return tryAMap().catch(()=>{toast('高德底图不可用，已切备用底图');return tryLeaflet();});
   return tryAMap().catch(()=>tryLeaflet());
 }
-  toast('正在切换底图…');
-  document.getElementById('map').innerHTML='';
-  boot(engineKind==='amap'?'leaflet':'amap');
-};
 boot();
 
 /* 筛选胶囊 + 滑动指示器 */
@@ -662,6 +984,7 @@ function selectChip(ch){
   chipList.forEach(x=>x.classList.remove('on'));
   ch.classList.add('on'); moveInd(ch);
   curFilter=ch.dataset.f;
+  renderTimeline();
   if(engine) engine.filter(curFilter);
 }
 chipList.forEach(ch=>ch.onclick=()=>selectChip(ch));
