@@ -235,7 +235,6 @@
   </div>
 </div>
 
-<button id="engineBtn" class="glass" title="切换底图引擎"></button>
 
 <div id="chips" class="glass">
   <div id="chipInd"></div>
@@ -633,11 +632,9 @@ function initLeaflet(){
 }
 
 /* 引擎启动：高德优先，失败/超时自动降级；徽标可手动切换 */
-const engineBtn=document.getElementById('engineBtn');
 let engineKind=null;
 function setEngine(eng,kind){
   engine=eng; engineKind=kind;
-  engineBtn.textContent=eng.name+' · 切换';
   if(curFilter!=='all') eng.filter(curFilter);
 }
 function boot(force){
@@ -648,7 +645,6 @@ function boot(force){
   if(force==='amap') return tryAMap().catch(()=>{toast('高德底图不可用，已切备用底图');return tryLeaflet();});
   return tryAMap().catch(()=>tryLeaflet());
 }
-engineBtn.onclick=()=>{
   toast('正在切换底图…');
   document.getElementById('map').innerHTML='';
   boot(engineKind==='amap'?'leaflet':'amap');
