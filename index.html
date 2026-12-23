@@ -2,95 +2,260 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>西安美食地图 v3</title>
+<title>西安美食地图</title>
 <style>
+  :root{
+    --acc:#ff4b33;            /* 唯一强调色：番茄红 */
+    --ink:#1d1d1f; --ink2:#6e6e73; --ink3:#aeaeb2;
+    --fill:rgba(120,120,128,.12);
+    --spring:cubic-bezier(.32,1.3,.45,1);       /* spring 感曲线 */
+    --spring-soft:cubic-bezier(.34,1.45,.64,1);
+    --ease:cubic-bezier(.4,0,.2,1);
+  }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{margin:0;height:100%;overflow-x:hidden;max-width:100vw;
-    font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#0f1319}
-  #map{position:fixed;inset:0;width:100vw;height:100vh;z-index:1}
-  .bar{position:fixed;left:0;right:0;z-index:1000;background:rgba(15,19,25,.94);
-       backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#e8edf5}
-  #top{top:0;padding:10px 12px 8px;border-bottom:1px solid #222c3a}
-  #top h1{margin:0;font-size:15px;font-weight:700;letter-spacing:.4px}
-  #top h1 span{color:#ff8a3d}
-  #top p{margin:3px 0 0;font-size:10.5px;color:#7f8ba0}
-  #chips{bottom:0;padding:8px 10px calc(8px + env(safe-area-inset-bottom));display:flex;gap:6px;
-         overflow-x:auto;border-top:1px solid #222c3a}
-  .chip{flex:0 0 auto;padding:7px 13px;border-radius:999px;font-size:12.5px;border:1px solid #2c3a4d;
-        background:#151b24;color:#9fb0c6;white-space:nowrap}
-  .chip.on{background:#ff8a3d;border-color:#ff8a3d;color:#12161c;font-weight:700}
-  .pin{width:42px;height:42px;border-radius:50%;background:#fff;display:flex;align-items:center;
-       justify-content:center;font-size:23px;line-height:1;border:3px solid #ff7a2f;
-       box-shadow:0 3px 8px rgba(0,0,0,.35)}
-  .d13{border-color:#ff7a2f}.d14{border-color:#2f8fff}.d15{border-color:#8e9aab}.d0{border-color:#18b57a}
-  .d4{border-color:#a855f7}.d5{border-color:#14b8a6}.d6{border-color:#ff4d8d}
-  #sheet{position:fixed;left:0;right:0;bottom:0;width:100vw;max-width:100vw;z-index:1200;
-         background:#161c25;color:#e8edf5;border-radius:16px 16px 0 0;
-         padding:12px 16px calc(16px + env(safe-area-inset-bottom));
-         transform:translateY(105%);transition:transform .28s cubic-bezier(.2,.8,.3,1);
-         box-shadow:0 -8px 30px rgba(0,0,0,.5);max-height:78vh;overflow-y:auto;overflow-x:hidden}
-  #sheet.on{transform:translateY(0)}
-  #sheet .grab{width:38px;height:4px;border-radius:2px;background:#33405280;margin:-2px auto 10px}
-  #sheet h2{margin:0 0 2px;font-size:19px}
-  #sheet .sub{font-size:11.5px;color:#8fa0b5;margin-bottom:8px}
-  .row{display:flex;gap:10px;padding:6px 0;border-top:1px solid #222c3a;font-size:13px}
-  .row b{flex:0 0 54px;color:#8fa0b5;font-weight:500;font-size:12px;padding-top:2px}
-  .row span{flex:1;line-height:1.5}
-  .tag{display:inline-block;padding:2px 8px;border-radius:6px;font-size:11px;background:#243040;color:#9fb0c6;margin-right:5px}
-  .note{margin-top:8px;padding:9px 11px;border-radius:8px;background:#1d2530;font-size:12px;color:#a8b6c8;line-height:1.6}
-  .miss{margin-top:8px;font-size:11.5px;color:#ffb37a;line-height:1.5}
-  .btns{display:block;margin-top:10px;width:100%}
-  .btn{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;box-sizing:border-box;
-       margin-top:8px;padding:12px 6px;border-radius:10px;border:none;font-size:13px;font-weight:600;
-       text-align:center;color:#fff;background:#2b6cff;white-space:nowrap;overflow:hidden}
-  .btn.go{background:#18a05e}
+  html,body{margin:0;height:100%;overflow:hidden;max-width:100vw;color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Microsoft YaHei",sans-serif;
+    background:#e9e7e2}
+  #map{position:fixed;inset:0;width:100vw;height:100dvh;z-index:1}
+  .leaflet-container{font-family:inherit;background:#e9e7e2}
+  .leaflet-control-attribution{font-size:9px;background:rgba(255,255,255,.55)!important;
+    backdrop-filter:blur(8px);border-radius:8px 0 0 0;color:#8a8a8e}
+  .leaflet-control-attribution a{color:#8a8a8e}
+
+  /* ============ Liquid Glass 材质 ============
+     三层结构：镜面高光(::before) / 玻璃本体 / 深度阴影(box-shadow)
+     折射以 blur+saturate+brightness 近似，边缘以 inset 高光+渐变描边模拟镜面反射 */
+  .glass{position:relative;
+    background:linear-gradient(135deg,rgba(255,255,255,.58),rgba(255,255,255,.28) 55%,rgba(255,255,255,.38));
+    -webkit-backdrop-filter:blur(22px) saturate(190%) brightness(1.06);
+    backdrop-filter:blur(22px) saturate(190%) brightness(1.06);
+    border:1px solid rgba(255,255,255,.55);
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,.85),
+      inset 0 -1px 0 rgba(255,255,255,.28),
+      inset 1px 0 0 rgba(255,255,255,.4),
+      inset -1px 0 0 rgba(255,255,255,.22),
+      0 10px 36px rgba(0,0,0,.14),0 2px 8px rgba(0,0,0,.08)}
+  .glass::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+    background:linear-gradient(115deg,rgba(255,255,255,.5),rgba(255,255,255,0) 42%);
+    opacity:.75}
+  .glass>*{position:relative;z-index:1}
+  @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+    .glass{background:rgba(255,255,255,.92)}}
+
+  /* 顶部悬浮卡（控件层浮于内容层之上，不贴边） */
+  #top{position:fixed;z-index:1000;top:calc(10px + env(safe-area-inset-top));
+    left:12px;right:12px;border-radius:28px;padding:14px 18px 12px;
+    animation:dropIn .7s var(--spring) both}
+  @keyframes dropIn{from{opacity:0;transform:translateY(-18px) scale(.97)}to{opacity:1;transform:none}}
+  #top h1{margin:0;font-size:19px;font-weight:700;letter-spacing:.2px}
+  #top h1 .cnt{color:var(--ink2);font-weight:600;font-size:15px}
+  #top p{margin:3px 0 0;font-size:11.5px;color:var(--ink2)}
+  #top p b{color:var(--acc);font-weight:600}
+  #searchWrap{position:relative;margin-top:10px}
+  #search{width:100%;padding:10px 16px;border:1px solid rgba(255,255,255,.5);border-radius:999px;
+    background:rgba(255,255,255,.45);font-size:14px;color:var(--ink);outline:none;
+    box-shadow:inset 0 1px 2px rgba(0,0,0,.05);transition:box-shadow .3s var(--ease),background .3s}
+  #search:focus{background:rgba(255,255,255,.72);box-shadow:0 0 0 3px rgba(255,75,51,.22)}
+  #search::placeholder{color:var(--ink3)}
+  #sres{position:absolute;left:0;right:0;top:calc(100% + 8px);border-radius:22px;overflow:hidden;
+    opacity:0;transform:translateY(-6px) scale(.985);transform-origin:top center;
+    pointer-events:none;transition:opacity .32s var(--ease),transform .42s var(--spring)}
+  #sres.show{opacity:1;transform:none;pointer-events:auto}
+  #sres>div{padding:11px 16px;display:flex;justify-content:space-between;align-items:center;
+    font-size:14px;cursor:pointer;animation:itemIn .4s var(--spring) both}
+  #sres>div+div{border-top:1px solid rgba(0,0,0,.05)}
+  #sres>div:active{background:rgba(255,255,255,.55)}
+  #sres small{color:var(--ink2);font-size:11.5px;white-space:nowrap;margin-left:10px}
+  #sres small.anc{color:var(--acc);font-weight:600}
+  @keyframes itemIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  /* 底图引擎徽标/切换 */
+  #engine{position:fixed;z-index:1000;right:12px;top:calc(10px + env(safe-area-inset-top));
+    display:none}
+  #engineBtn{position:fixed;z-index:1000;right:14px;
+    bottom:calc(140px + env(safe-area-inset-bottom));
+    border:none;border-radius:999px;padding:7px 13px;font-size:11.5px;font-weight:600;
+    color:var(--ink2);cursor:pointer;transition:transform .25s var(--spring-soft)}
+  #engineBtn:active{transform:scale(.93)}
+
+  /* 底部悬浮胶囊栏 + 滑动指示器 */
+  #chips{position:fixed;z-index:1000;left:50%;transform:translateX(-50%);
+    bottom:calc(14px + env(safe-area-inset-bottom));
+    display:flex;gap:2px;padding:5px;border-radius:999px;max-width:calc(100vw - 20px);
+    overflow-x:auto;scrollbar-width:none;animation:riseIn .7s .08s var(--spring) both}
+  #chips::-webkit-scrollbar{display:none}
+  @keyframes riseIn{from{opacity:0;transform:translate(-50%,20px) scale(.96)}
+    to{opacity:1;transform:translate(-50%,0) scale(1)}}
+  #chipInd{position:absolute;top:5px;left:0;height:calc(100% - 10px);border-radius:999px;
+    background:linear-gradient(180deg,#3a3a3c,#1d1d1f);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 3px 10px rgba(0,0,0,.28);
+    transition:transform .5s var(--spring),width .5s var(--spring);z-index:0}
+  .chip{position:relative;z-index:1;flex:0 0 auto;padding:8px 15px;border-radius:999px;
+    font-size:13.5px;font-weight:500;color:var(--ink2);white-space:nowrap;cursor:pointer;
+    transition:color .3s var(--ease),transform .25s var(--spring-soft)}
+  .chip:active{transform:scale(.93)}
+  .chip.on{color:#fff;font-weight:600}
+
+  /* 路线 FAB：液态玻璃圆钮 */
+  #fab{position:fixed;z-index:1060;right:14px;
+    bottom:calc(78px + env(safe-area-inset-bottom));
+    padding:13px 20px;border-radius:999px;border:1px solid rgba(255,255,255,.55);
+    color:#fff;font-size:15px;font-weight:700;cursor:pointer;
+    display:flex;align-items:center;gap:7px;
+    background:linear-gradient(160deg,rgba(58,58,60,.82),rgba(29,29,31,.88));
+    -webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 10px 28px rgba(0,0,0,.3);
+    transition:transform .3s var(--spring-soft),box-shadow .3s;
+    animation:riseIn2 .7s .16s var(--spring) both}
+  @keyframes riseIn2{from{opacity:0;transform:translateY(20px) scale(.9)}to{opacity:1;transform:none}}
+  #fab:active{transform:scale(.92)}
+
+  /* 标记三层 */
+  .pinwrap{display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-50%);
+    animation:pinPop .55s var(--spring-soft) both;cursor:pointer}
+  .pinwrap.anchor{transform:translate(-50%,-17px)}
+  @keyframes pinPop{from{opacity:0;scale:.3}to{opacity:1;scale:1}}
+  .pin{border-radius:50%;display:flex;align-items:center;justify-content:center;line-height:1;
+    transition:transform .3s var(--spring-soft)}
+  .pinwrap:active .pin{transform:scale(.88)}
+  .pin.anchor{width:38px;height:38px;font-size:19px;color:#fff;
+    background:linear-gradient(155deg,#ff7a5c,var(--acc) 60%,#e83a24);
+    border:2.5px solid #fff;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 6px 18px rgba(255,75,51,.45)}
+  .pin.day{width:32px;height:32px;font-size:16px;
+    background:linear-gradient(150deg,rgba(255,255,255,.92),rgba(255,255,255,.68));
+    -webkit-backdrop-filter:blur(10px) saturate(170%);backdrop-filter:blur(10px) saturate(170%);
+    border:1.5px solid rgba(255,255,255,.9);
+    box-shadow:inset 0 1px 0 #fff,0 4px 14px rgba(0,0,0,.2)}
+  .pin.oth{width:24px;height:24px;font-size:12px;opacity:.82;
+    background:rgba(255,255,255,.62);
+    -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+    border:1px solid rgba(255,255,255,.75);box-shadow:0 2px 8px rgba(0,0,0,.14)}
+  .pinlabel{margin-top:3px;padding:2.5px 9px;border-radius:999px;font-size:11px;font-weight:600;
+    color:var(--ink);white-space:nowrap;
+    background:linear-gradient(135deg,rgba(255,255,255,.72),rgba(255,255,255,.45));
+    -webkit-backdrop-filter:blur(14px) saturate(180%);backdrop-filter:blur(14px) saturate(180%);
+    border:1px solid rgba(255,255,255,.65);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 3px 10px rgba(0,0,0,.14)}
+
+  /* 详情卡：玻璃 sheet，spring 升起 */
+  #sheet{position:fixed;z-index:1200;left:10px;right:10px;
+    bottom:calc(10px + env(safe-area-inset-bottom));
+    border-radius:32px;padding:10px 20px calc(18px + env(safe-area-inset-bottom));
+    max-height:76dvh;overflow-y:auto;overscroll-behavior:contain;
+    opacity:0;transform:translateY(60px) scale(.97);transform-origin:bottom center;
+    pointer-events:none;
+    transition:transform .58s var(--spring),opacity .35s var(--ease)}
+  #sheet.on{opacity:1;transform:none;pointer-events:auto}
+  #sheet .grab{width:40px;height:5px;border-radius:99px;background:rgba(60,60,67,.28);
+    margin:2px auto 12px;cursor:pointer}
+  #sheetClose{position:absolute;top:14px;right:14px;z-index:2;width:32px;height:32px;
+    border:none;border-radius:50%;background:var(--fill);color:var(--ink2);
+    font-size:14px;line-height:1;cursor:pointer;display:flex;align-items:center;
+    justify-content:center;transition:transform .25s var(--spring-soft)}
+  #sheetClose:active{transform:scale(.9)}
+  #sheet h2{margin:0 0 6px;padding-right:44px;font-size:21px;font-weight:700;letter-spacing:.2px}
+  #sheet .sub{margin-bottom:12px}
+  .tag{display:inline-block;padding:3.5px 10px;border-radius:999px;font-size:11.5px;font-weight:500;
+    background:var(--fill);color:var(--ink2);margin-right:6px}
+  .tag.anc{background:rgba(255,75,51,.13);color:var(--acc);font-weight:600}
+  .row{display:flex;gap:12px;padding:8px 0;border-top:1px solid rgba(0,0,0,.055);font-size:14px;
+    cursor:default}
+  .row b{flex:0 0 52px;color:var(--ink2);font-weight:500;font-size:12.5px;padding-top:2px}
+  .row span{flex:1;line-height:1.55}
+  .row.pick{cursor:pointer;align-items:center;transition:background .2s;border-radius:12px;
+    padding-left:8px;padding-right:8px}
+  .row.pick:active{background:rgba(255,255,255,.55)}
+  .note{margin-top:10px;padding:11px 14px;border-radius:18px;background:rgba(255,255,255,.42);
+    border:1px solid rgba(255,255,255,.5);font-size:13px;color:#3a3a3c;line-height:1.65}
+  .miss{margin-top:10px;font-size:11.5px;color:var(--ink3);line-height:1.55}
+  .btns{display:flex;gap:10px;margin:4px 0 12px}
+  .btn{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;
+    padding:14px 6px;border-radius:999px;border:none;font-size:14.5px;font-weight:600;
+    text-align:center;text-decoration:none;white-space:nowrap;cursor:pointer;
+    transition:transform .28s var(--spring-soft),filter .2s}
+  .btn:active{transform:scale(.95)}
+  .btn.main{color:#fff;background:linear-gradient(160deg,#ff7a5c,var(--acc) 60%,#e83a24);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 8px 22px rgba(255,75,51,.38)}
+  .btn.sub2{color:var(--ink);background:rgba(255,255,255,.55);
+    border:1px solid rgba(255,255,255,.65);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 4px 14px rgba(0,0,0,.08)}
   .btn svg{width:17px;height:17px;flex:0 0 auto}
-  #fab{position:fixed;right:12px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:1060;
-       padding:12px 18px;border-radius:999px;border:none;background:#2b6cff;color:#fff;
-       font-size:14.5px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.35);
-       display:flex;align-items:center;gap:7px}
-  #routeline{position:fixed;left:0;right:0;bottom:0;z-index:1150;background:#0d2a1e;color:#d7f5e5;
-             padding:12px 14px calc(12px + env(safe-area-inset-bottom));transform:translateY(110%);
-             transition:transform .25s;font-size:13px;border-top:1px solid #1f5c40}
-  #routeline.on{transform:translateY(0)}
-  #routeline b{color:#7ef0b0}
-  #routeline .clr{float:right;color:#9fb0c6;border:1px solid #2c4a3d;border-radius:8px;
-                  padding:3px 10px;font-size:12px;background:#12301f}
-  #toast{display:none;position:fixed;left:12px;right:12px;bottom:calc(96px + env(safe-area-inset-bottom));
-         z-index:2100;background:#0d1319;border:1px solid #2c3a4d;color:#c9d6e6;padding:11px 14px;
-         border-radius:10px;font-size:12.5px;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.5)}
-  #toast a{color:#5aa0ff;font-weight:700;text-decoration:none;margin-left:4px}
+  .btn.sub2 svg{stroke:var(--ink)}
+  .btn.sub2 svg circle{fill:var(--ink)}
+
+  /* 路线结果浮卡 */
+  #routeline{position:fixed;z-index:1150;left:10px;right:10px;
+    bottom:calc(10px + env(safe-area-inset-bottom));border-radius:28px;
+    padding:16px 18px calc(14px + env(safe-area-inset-bottom));font-size:14px;
+    opacity:0;transform:translateY(60px) scale(.97);pointer-events:none;
+    transition:transform .58s var(--spring),opacity .35s var(--ease)}
+  #routeline.on{opacity:1;transform:none;pointer-events:auto}
+  #routeline b{color:var(--acc)}
+  #routeline .clr{float:right;color:var(--ink2);border:none;border-radius:999px;
+    padding:5px 13px;font-size:12.5px;font-weight:600;background:var(--fill);cursor:pointer;
+    transition:transform .25s var(--spring-soft)}
+  #routeline .clr:active{transform:scale(.92)}
+  #routeline .go2{display:inline-block;margin-top:10px;color:#fff;padding:10px 18px;
+    border-radius:999px;text-decoration:none;font-weight:600;font-size:13.5px;
+    background:linear-gradient(160deg,#ff7a5c,var(--acc) 60%,#e83a24);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 6px 18px rgba(255,75,51,.35)}
+
+  #toast{position:fixed;z-index:2100;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));
+    transform:translate(-50%,16px) scale(.95);opacity:0;pointer-events:none;
+    background:linear-gradient(160deg,rgba(58,58,60,.85),rgba(29,29,31,.9));
+    -webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);
+    border:1px solid rgba(255,255,255,.35);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 12px 32px rgba(0,0,0,.3);
+    color:#fff;padding:12px 20px;border-radius:999px;font-size:13.5px;text-align:center;
+    max-width:calc(100vw - 32px);transition:all .45s var(--spring)}
+  #toast.show{opacity:1;transform:translate(-50%,0) scale(1)}
+
+  @media (min-width:768px){
+    #top{right:auto;width:420px}
+    #sheet{left:auto;right:16px;width:400px;bottom:16px;transform-origin:bottom right}
+    #routeline{left:auto;right:16px;width:400px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 </head>
 <body>
 <div id="map"></div>
 
-<div class="bar" id="top">
-  <h1>西安 <span>美食地图</span> · 54 家</h1>
-  <p>点图标注看详情｜「路线」可在页面内规划｜数据来自高德 POI</p>
+<div id="top" class="glass">
+  <h1>西安美食地图 <span class="cnt" id="cnt"></span></h1>
+  <p><b>红标记</b>是锚点站 · 点标记看详情 ·「路线」可在页面内规划</p>
+  <div id="searchWrap">
+    <input id="search" type="search" placeholder="搜店名、类别或区域，如：泡馍" autocomplete="off">
+    <div id="sres" class="glass"></div>
+  </div>
 </div>
 
-<div class="bar" id="chips">
+<button id="engineBtn" class="glass" title="切换底图引擎"></button>
+
+<div id="chips" class="glass">
+  <div id="chipInd"></div>
   <div class="chip on" data-f="all">全部</div>
   <div class="chip" data-f="1">11号</div>
   <div class="chip" data-f="2">12号</div>
   <div class="chip" data-f="3">13号</div>
-
   <div class="chip" id="btnHui">回坊放大</div>
 </div>
 
 <button id="fab"><svg viewBox="0 0 24 24" fill="#fff" width="17" height="17" aria-hidden="true"><path d="M21.6 2.4 2.9 9.7c-.9.4-.8 1.6.1 1.9l7 2.2 2.2 7c.3.9 1.5 1 1.9.1l7.3-18.7c.3-.8-.5-1.5-1.3-1.2z"/></svg><span>路线</span></button>
 
-<div id="routeline"><span class="clr" onclick="clearRoute()">清除</span><div id="rlbody">规划中…</div></div>
+<div id="routeline" class="glass"><button class="clr" onclick="clearRoute()" aria-label="关闭并清除路线">✕ 清除</button><div id="rlbody">规划中…</div></div>
 
-<div id="sheet"><div class="grab"></div><div id="sheetBody" style="width:100%"></div></div>
+<div id="sheet" class="glass"><div class="grab" id="sheetGrab" title="关闭"></div><button id="sheetClose" aria-label="关闭">✕</button><div id="sheetBody"></div></div>
+<div id="toast"></div>
 
 <script>
 window._AMapSecurityConfig = { securityJsCode: '9d3cf6cdc74f98eba9fa91db26bcc884' };
 </script>
-<script src="https://webapi.amap.com/maps?v=2.0&key=3a1251f09369e6a80349ad3df5ffeffc&plugin=AMap.Transfer,AMap.Walking,AMap.GeometryUtil"></script>
 <script>
 const SHOPS = [
   {n:"老陈家卤汁凉粉", e:"🥗", d:4, c:"凉粉", a:"回坊", addr:"回坊（门牌待核实）", lat:34.26789, lng:108.93199,
@@ -197,10 +362,13 @@ const SHOPS = [
 const ICON_NAV = '<svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M21.6 2.4 2.9 9.7c-.9.4-.8 1.6.1 1.9l7 2.2 2.2 7c.3.9 1.5 1 1.9.1l7.3-18.7c.3-.8-.5-1.5-1.3-1.2z"/></svg>';
 const ICON_ROUTE = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="19" r="2.6" fill="#fff" stroke="none"/><circle cx="18" cy="5" r="2.6" fill="#fff" stroke="none"/><path d="M8.4 17.2h5.2a4 4 0 0 0 0-8H10a3.4 3.4 0 0 1 0-6.8h5.6"/></svg>';
 
-const DAYC = {1:"d13", 2:"d14", 3:"d15", 0:"d0", 4:"d4", 5:"d5", 6:"d6"};
 const DNAME = {1:"11号", 2:"12号", 3:"13号", 0:"未定位", 4:"未排", 5:"参考点", 6:"去处"};
+const isAnchor = s => /锚点|必去|正式大餐|脱口秀首选|午饭首站/.test(s.note || '');
+const located = SHOPS.filter(s => s.lat !== null);
+document.getElementById('cnt').textContent =
+  '· ' + SHOPS.length + ' 家（已定位 ' + located.length + '）';
 
-/* WGS-84 -> GCJ-02 */
+/* WGS-84 -> GCJ-02（高德用；Leaflet/OSM 用原始 WGS-84） */
 const PI=Math.PI, A=6378245.0, EE=0.00669342162296594323;
 function outOfChina(lat,lng){return lng<72.004||lng>137.8347||lat<0.8293||lat>55.8271;}
 function tLat(x,y){let r=-100+2*x+3*y+0.2*y*y+0.1*x*y+0.2*Math.sqrt(Math.abs(x));
@@ -220,189 +388,320 @@ function wgs2gcj(lat,lng){
   dLng=(dLng*180)/(A/sq*Math.cos(rad)*PI);
   return [lat+dLat, lng+dLng];
 }
+function haversine(a,b){
+  const R=6371000, dLa=(b.lat-a.lat)*PI/180, dLn=(b.lng-a.lng)*PI/180;
+  const h=Math.sin(dLa/2)**2+Math.cos(a.lat*PI/180)*Math.cos(b.lat*PI/180)*Math.sin(dLn/2)**2;
+  return 2*R*Math.asin(Math.sqrt(h));
+}
 
-const map = new AMap.Map('map', {
-  zoom: 12, center: [108.9100, 34.2050], viewMode: '2D', resizeEnable: true,
-  mapStyle: 'amap://styles/normal', showLabel: true
-});
-
-const markers = [];
-SHOPS.forEach(s => {
-  if (s.lat === null) return;
-  const g = wgs2gcj(s.lat, s.lng);
-  const m = new AMap.Marker({
-    position: [g[1], g[0]],
-    content: `<div class="pin ${DAYC[s.d]}">${s.e}</div>`,
-    offset: new AMap.Pixel(-21, -21),
-    zIndex: 100 + (s.d === 1 ? 20 : 0),
-    extData: { d: s.d }
-  });
-  m.on('click', () => {
-    if (pickFrom && pickFrom.n !== s.n) { const a = pickFrom; pickFrom = null; planRoute(a, s); return; }
-    openSheet(s);
-  });
-  m.setMap(map);
-  markers.push({m, d: s.d, s});
-});
-
-const sheet = document.getElementById('sheet');
-const sheetBody = document.getElementById('sheetBody');
-const rl = document.getElementById('routeline');
-const rlbody = document.getElementById('rlbody');
-let pickFrom = null;
-let transferRoute = null, walkRoute = null;
+const sheet=document.getElementById('sheet'), sheetBody=document.getElementById('sheetBody');
+const rl=document.getElementById('routeline'), rlbody=document.getElementById('rlbody');
+let pickFrom=null, engine=null, curFilter='all', sheetMode=null;
 
 function findShop(n){ return SHOPS.find(x => x.n === n); }
-
-function toast(html){
-  let t = document.getElementById('toast');
-  if (!t){ t = document.createElement('div'); t.id = 'toast'; document.body.appendChild(t); }
-  t.innerHTML = html; t.style.display = 'block';
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
   clearTimeout(window.__tt);
-  window.__tt = setTimeout(() => { t.style.display = 'none'; }, 9000);
+  window.__tt=setTimeout(()=>t.classList.remove('show'), 4200);
 }
-
-function openSheet(s){
-  const navUrl = (x) => navUrlOf(x);
-  const tags = [`<span class="tag">${s.c}</span>`, `<span class="tag">${s.a}</span>`,
-                s.t !== '—' ? `<span class="tag">${s.t}</span>` : ''].join('');
-  sheetBody.innerHTML = `
-    <h2>${s.e} ${s.n}</h2>
-    <div class="sub">${tags}</div>
-    <div class="btns" style="margin:10px 0 4px">
-      <a class="btn" href="${navUrlOf(s)}">${ICON_NAV}<span>用高德导航到这里</span></a>
-      <button class="btn go" onclick="startPick('${s.n}')">${ICON_ROUTE}<span>从这里去别家</span></button>
-    </div>
-    <div class="row"><b>地址</b><span>${s.addr}</span></div>
-    ${s.pad && s.pad !== s.addr ? `<div class="row"><b>高德址</b><span>${s.pad}</span></div>` : ''}
-    <div class="row"><b>营业</b><span>${s.h}</span></div>
-    ${s.av ? `<div class="row"><b>人均</b><span>¥${s.av}</span></div>` : ''}
-    ${s.rt ? `<div class="row"><b>评分</b><span>${s.rt} 分</span></div>` : ''}
-    ${s.ph ? `<div class="row"><b>电话</b><span>${s.ph}</span></div>` : ''}
-    ${s.m && s.m !== "—" ? `<div class="row"><b>招牌</b><span>${s.m}</span></div>` : ""}
-    <div class="row"><b>排期</b><span>${DNAME[s.d]}${s.o ? ' · 第' + s.o + '站' : ''}${s.d === 0 ? '（地址待补）' : ''}</span></div>
-    ${s.note ? `<div class="note">${s.note}</div>` : ''}
-    <div class="miss">※ 营业/人均/评分/电话来自高德 POI，可能有变动，到店前建议再确认。</div>`;
-  sheet.classList.add('on');
-  const g = wgs2gcj(s.lat, s.lng);
-  map.setZoomAndCenter(Math.max(map.getZoom(), 15), [g[1], g[0]]);
+function pinHTML(s,i){
+  const anc=isAnchor(s), day=s.d>=1&&s.d<=3;
+  const cls=anc?'anchor':(day?'day':'oth');
+  const delay=Math.min(i*22,650);
+  return `<div class="pinwrap ${cls}" style="animation-delay:${delay}ms">`
+    + `<div class="pin ${cls}">${s.e}</div>`
+    + (anc?`<div class="pinlabel">${s.n.replace(/（.*?）/g,'')}</div>`:'')
+    + `</div>`;
 }
-
+function onPinClick(s){
+  if (pickFrom && pickFrom.n!==s.n){ const a=pickFrom; pickFrom=null; planRoute(a,s); return; }
+  openSheet(s);
+}
 function navUrlOf(s){
-  const g = wgs2gcj(s.lat, s.lng);
+  const g=wgs2gcj(s.lat,s.lng);
   return `iosamap://navi?sourceApplication=xianfood&poiname=${encodeURIComponent(s.n)}`
        + `&lat=${g[0].toFixed(6)}&lon=${g[1].toFixed(6)}&dev=1&style=2`;
 }
-
-function routeUrl(a, b){
-  const ga = wgs2gcj(a.lat, a.lng), gb = wgs2gcj(b.lat, b.lng);
+function routeUrl(a,b){
+  const ga=wgs2gcj(a.lat,a.lng), gb=wgs2gcj(b.lat,b.lng);
   return `iosamap://path?sourceApplication=xianfood&sid=BGVIS1`
        + `&slat=${ga[0].toFixed(6)}&slon=${ga[1].toFixed(6)}&sname=${encodeURIComponent(a.n)}`
        + `&did=BGVIS2&dlat=${gb[0].toFixed(6)}&dlon=${gb[1].toFixed(6)}&dname=${encodeURIComponent(b.n)}`
        + `&dev=0&t=1`;
 }
-
+function openSheet(s){
+  const anc=isAnchor(s);
+  const tags=[anc?'<span class="tag anc">锚点站</span>':'',
+    `<span class="tag">${s.c}</span>`,`<span class="tag">${s.a}</span>`,
+    (s.t&&s.t!=='—')?`<span class="tag">${s.t}</span>`:''].join('');
+  sheetBody.innerHTML=`
+    <h2>${s.e} ${s.n}</h2>
+    <div class="sub">${tags}</div>
+    <div class="btns">
+      <a class="btn main" href="${navUrlOf(s)}">${ICON_NAV}<span>用高德导航到这里</span></a>
+      <button class="btn sub2" onclick="startPick('${s.n}')">${ICON_ROUTE}<span>从这里去别家</span></button>
+    </div>
+    <div class="row"><b>地址</b><span>${s.addr}</span></div>
+    ${s.pad&&s.pad!==s.addr?`<div class="row"><b>高德址</b><span>${s.pad}</span></div>`:''}
+    <div class="row"><b>营业</b><span>${s.h||'—'}</span></div>
+    ${s.av?`<div class="row"><b>人均</b><span>¥${s.av}</span></div>`:''}
+    ${s.rt?`<div class="row"><b>评分</b><span>${s.rt} 分</span></div>`:''}
+    ${s.ph?`<div class="row"><b>电话</b><span>${s.ph}</span></div>`:''}
+    ${s.m&&s.m!=='—'?`<div class="row"><b>招牌</b><span>${s.m}</span></div>`:''}
+    <div class="row"><b>排期</b><span>${DNAME[s.d]}${s.o?' · 第'+s.o+'站':''}${s.d===0?'（地址待补）':''}</span></div>
+    ${s.note?`<div class="note">${s.note}</div>`:''}
+    <div class="miss">※ 营业/人均/评分/电话来自高德 POI，可能有变动，到店前建议再确认。</div>`;
+  sheetMode='detail';
+  document.getElementById('sres').classList.remove('show');
+  sheet.scrollTop=0; sheet.classList.add('on');
+  if (engine) engine.focus(s);
+}
 function startPick(n){
-  pickFrom = findShop(n);
-  sheet.classList.remove('on');
-  toast('已选起点「' + n + '」，再点地图上任意一家作为终点');
+  pickFrom=findShop(n); sheetMode=null; sheet.classList.remove('on');
+  toast('已选起点「'+n+'」，再点地图上任意一家作为终点');
 }
-
-function clearRoute(){
-  if (transferRoute) { transferRoute.clear(); transferRoute = null; }
-  if (walkRoute) { walkRoute.clear(); walkRoute = null; }
-  rl.classList.remove('on');
+function openPicker(){
+  const sub=pickFrom?('起点：'+pickFrom.n+'，再选终点'):'先选一家作为起点，再选终点';
+  sheetBody.innerHTML=`<h2>${pickFrom?'选择终点':'选择起点'}</h2><div class="sub">`
+    +`<span class="tag">${sub}</span></div>`
+    + located.map(s=>`<div class="row pick" onclick="pickShop('${s.n}')">`
+        +`<b style="font-size:17px;flex-basis:30px">${s.e}</b>`
+        +`<span>${s.n}　<span style="color:var(--ink3);font-size:11.5px">${DNAME[s.d]} · ${s.a}</span></span></div>`).join('')
+    +`<div class="miss">清单含已定位 ${located.length} 家（另有 ${SHOPS.length-located.length} 家未定位，不在清单内）；两点选完直接出路线。点右上角 ✕ 或地图空白处可关闭。</div>`;
+  sheetMode='picker';
+  document.getElementById('sres').classList.remove('show');
+  sheet.scrollTop=0; sheet.classList.add('on');
 }
-
-function planRoute(a, b){
-  clearRoute();
-  const ga = wgs2gcj(a.lat, a.lng), gb = wgs2gcj(b.lat, b.lng);
-  const p1 = new AMap.LngLat(ga[1], ga[0]);
-  const p2 = new AMap.LngLat(gb[1], gb[0]);
-  const dist = AMap.GeometryUtil.distance(p1, p2);
-  rlbody.innerHTML = `规划中… <b>${a.n}</b> → <b>${b.n}</b>`;
-  rl.classList.add('on');
-
-  if (dist < 1500){
-    walkRoute = new AMap.Walking({ map: map, hideMarkers: true, autoFitView: true });
-    walkRoute.search(p1, p2, (status, result) => {
-      if (status === 'complete' && result.routes && result.routes.length){
-        const r = result.routes[0];
-        rlbody.innerHTML = `步行 <b>${Math.round(r.time / 60)} 分钟</b>　${(r.distance / 1000).toFixed(1)} 公里`
-          + `<br><span style="color:#8fa0b5;font-size:12px">${a.n} → ${b.n}</span>`
-          + `<br><a href="${routeUrl(a,b)}" style="display:inline-block;margin-top:8px;background:#2b6cff;color:#fff;padding:8px 14px;border-radius:8px;text-decoration:none;font-weight:700">在高德继续导航 →</a>`;
-      } else {
-        rlbody.innerHTML = `步行路线没取到（${status}）。两家直线距离约 ${Math.round(dist)} 米。`;
-      }
-    });
-  } else {
-    transferRoute = new AMap.Transfer({
-      map: map, city: '西安市', cityd: '西安市',
-      policy: AMap.TransferPolicy.LEAST_TIME, autoFitView: true, hideMarkers: true
-    });
-    transferRoute.search(p1, p2, (status, result) => {
-      if (status === 'complete' && result.plans && result.plans.length){
-        const p = result.plans[0];
-        const mins = Math.round(p.time / 60);
-        rlbody.innerHTML = `公交 <b>${mins} 分钟</b>　${(p.distance / 1000).toFixed(1)} 公里　约 ¥${p.cost || 0}`
-          + `<br><span style="color:#8fa0b5;font-size:12px">${a.n} → ${b.n}（直线 ${(dist / 1000).toFixed(1)} 公里）</span>`
-          + `<br><a href="${routeUrl(a,b)}" style="display:inline-block;margin-top:8px;background:#2b6cff;color:#fff;padding:8px 14px;border-radius:8px;text-decoration:none;font-weight:700">在高德继续导航 →</a>`;
-      } else {
-        rlbody.innerHTML = `公交路线没取到（${status}）。两家直线距离约 ${(dist / 1000).toFixed(1)} 公里。`;
-      }
-    });
-  }
+function pickShop(n){
+  const s=findShop(n);
+  if (!pickFrom){ pickFrom=s; openPicker(); }
+  else{ const a=pickFrom; pickFrom=null; sheetMode=null; sheet.classList.remove('on'); planRoute(a,s); }
 }
-
-/* 筛选 */
-document.querySelectorAll('.chip[data-f]').forEach(ch => {
-  ch.onclick = () => {
-    document.querySelectorAll('.chip[data-f]').forEach(x => x.classList.remove('on'));
-    ch.classList.add('on');
-    const f = ch.dataset.f;
-    markers.forEach(({m, d}) => {
-      if (f === 'all' || String(d) === f) m.show();
-      else m.hide();
-    });
-    if (f === '0'){
-      const miss = SHOPS.filter(s => s.d === 0);
-      sheetBody.innerHTML = `<h2>未定位 ${miss.length} 家</h2>`
-        + `<div class="sub">只有店名，补地址后即可上图</div>`
-        + miss.map(s => `<div class="row"><b>${s.e}${s.c}</b><span>${s.n}</span></div>`).join('')
-        + `<div class="miss">「邢老三」「爱骅」「吾味香」最值得优先补。</div>`;
-      sheet.classList.add('on');
-    }
-  };
+function clearRoute(){ if(engine) engine.clearRoute(); rl.classList.remove('on'); }
+function closeSheet(){
+  if(sheetMode==='picker') pickFrom=null;   /* 关选点框=取消选点，防下次点标记误触发规划 */
+  sheetMode=null; sheet.classList.remove('on');
+  document.getElementById('sres').classList.remove('show');
+}
+document.getElementById('sheetClose').onclick=closeSheet;
+document.getElementById('sheetGrab').onclick=closeSheet;
+(function(){ /* grab 下滑关闭 */
+  const g=document.getElementById('sheetGrab'); let y0=null;
+  g.addEventListener('touchstart',e=>{y0=e.touches[0].clientY;},{passive:true});
+  g.addEventListener('touchmove',e=>{
+    if(y0!==null && e.touches[0].clientY-y0>50){ y0=null; closeSheet(); }
+  },{passive:true});
+  g.addEventListener('touchend',()=>{y0=null;});
+})();
+/* 地图空白点击兜底：不依赖引擎的 map click（引擎加载失败/预览环境时也能关） */
+document.getElementById('map').addEventListener('click',e=>{
+  if(e.target.closest && e.target.closest('.pinwrap')) return;
+  if(sheet.classList.contains('on')) closeSheet();
 });
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape') return;
+  const sres=document.getElementById('sres');
+  if(sres.classList.contains('show')) sres.classList.remove('show');
+  else if(sheet.classList.contains('on')) closeSheet();
+  else if(rl.classList.contains('on')) clearRoute();
+});
+function planRoute(a,b){ if(engine) engine.planRoute(a,b); }
+function routeCard(html){ sheetMode=null; sheet.classList.remove('on'); rlbody.innerHTML=html; rl.classList.add('on'); }
+function routeLink(a,b){
+  return `<br><a class="go2" href="${routeUrl(a,b)}">在高德继续导航 →</a>`;
+}
 
-document.getElementById('btnHui').onclick = () => {
-  const g = wgs2gcj(34.2655, 108.9410);
-  map.setZoomAndCenter(16, [g[1], g[0]]);
+/* ============ 引擎一：高德（线上域名优先） ============ */
+function initAMap(){
+  return new Promise((resolve,reject)=>{
+    const sc=document.createElement('script');
+    sc.src='https://webapi.amap.com/maps?v=2.0&key=3a1251f09369e6a80349ad3df5ffeffc'
+         + '&plugin=AMap.Transfer,AMap.Walking,AMap.GeometryUtil';
+    const timer=setTimeout(()=>reject(new Error('amap timeout')),5000);
+    sc.onerror=()=>{clearTimeout(timer);reject(new Error('amap load error'));};
+    sc.onload=()=>{
+      try{
+        const map=new AMap.Map('map',{zoom:12,center:[108.94,34.24],viewMode:'2D',
+          resizeEnable:true,mapStyle:'amap://styles/normal',showLabel:true});
+        const done=setTimeout(()=>reject(new Error('amap tiles timeout')),4500);
+        map.on('complete',()=>{clearTimeout(timer);clearTimeout(done);resolve(map);});
+      }catch(e){clearTimeout(timer);reject(e);}
+    };
+    document.head.appendChild(sc);
+  }).then(map=>{
+    const markers=[]; let transfer=null, walk=null;
+    located.forEach((s,i)=>{
+      const g=wgs2gcj(s.lat,s.lng);
+      const m=new AMap.Marker({position:[g[1],g[0]],content:pinHTML(s,i),
+        offset:new AMap.Pixel(0,0),zIndex:isAnchor(s)?300:(s.d>=1&&s.d<=3?200:100)});
+      m.on('click',()=>onPinClick(s));
+      m.setMap(map); markers.push({m,s});
+    });
+    map.on('click',()=>{
+      if(pickFrom){toast('已取消选择');pickFrom=null;return;}
+      sheet.classList.remove('on');
+    });
+    return { name:'高德底图',
+      filter(f){ markers.forEach(({m,s})=>
+        (f==='all'||String(s.d)===f)?m.show():m.hide()); },
+      focus(s){ const g=wgs2gcj(s.lat,s.lng);
+        map.setZoomAndCenter(Math.max(map.getZoom(),15),[g[1],g[0]]); },
+      hui(){ const g=wgs2gcj(34.2655,108.9410); map.setZoomAndCenter(16,[g[1],g[0]]); },
+      clearRoute(){ if(transfer){transfer.clear();transfer=null;}
+                     if(walk){walk.clear();walk=null;} },
+      planRoute(a,b){
+        this.clearRoute();
+        const ga=wgs2gcj(a.lat,a.lng), gb=wgs2gcj(b.lat,b.lng);
+        const p1=new AMap.LngLat(ga[1],ga[0]), p2=new AMap.LngLat(gb[1],gb[0]);
+        const dist=AMap.GeometryUtil.distance(p1,p2);
+        routeCard(`规划中… <b>${a.n}</b> → <b>${b.n}</b>`);
+        if(dist<1500){
+          walk=new AMap.Walking({map:map,hideMarkers:true,autoFitView:true});
+          walk.search(p1,p2,(st,r)=>{
+            if(st==='complete'&&r.routes&&r.routes.length){
+              const rt=r.routes[0];
+              routeCard(`步行 <b>${Math.round(rt.time/60)} 分钟</b>　${(rt.distance/1000).toFixed(1)} 公里`
+                +`<br><span style="color:var(--ink2);font-size:12.5px">${a.n} → ${b.n}</span>`+routeLink(a,b));
+            }else routeCard(`步行路线没取到。两家直线距离约 ${Math.round(dist)} 米。`+routeLink(a,b));
+          });
+        }else{
+          transfer=new AMap.Transfer({map:map,city:'西安市',cityd:'西安市',
+            policy:AMap.TransferPolicy.LEAST_TIME,autoFitView:true,hideMarkers:true});
+          transfer.search(p1,p2,(st,r)=>{
+            if(st==='complete'&&r.plans&&r.plans.length){
+              const p=r.plans[0];
+              routeCard(`公交 <b>${Math.round(p.time/60)} 分钟</b>　${(p.distance/1000).toFixed(1)} 公里　约 ¥${p.cost||0}`
+                +`<br><span style="color:var(--ink2);font-size:12.5px">${a.n} → ${b.n}（直线 ${(dist/1000).toFixed(1)} 公里）</span>`+routeLink(a,b));
+            }else routeCard(`公交路线没取到。两家直线距离约 ${(dist/1000).toFixed(1)} 公里。`+routeLink(a,b));
+          });
+        }
+      }};
+  });
+}
+
+/* ============ 引擎二：Leaflet + Carto 浅色底图（无 key 降级） ============ */
+function loadCSS(href){ return new Promise((res,rej)=>{
+  const l=document.createElement('link'); l.rel='stylesheet'; l.href=href;
+  l.onload=res; l.onerror=rej; document.head.appendChild(l); });}
+function loadJS(src){ return new Promise((res,rej)=>{
+  const s=document.createElement('script'); s.src=src;
+  s.onload=res; s.onerror=rej; document.head.appendChild(s); });}
+
+function initLeaflet(){
+  return Promise.all([
+    loadCSS('https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'),
+    loadJS('https://unpkg.com/leaflet@1.9.4/dist/leaflet.js')
+  ]).then(()=>{
+    document.getElementById('map').innerHTML='';
+    const map=L.map('map',{zoomControl:false,attributionControl:true})
+      .setView([34.24,108.94],12);
+    L.tileLayer('https://basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{
+      attribution:'© OpenStreetMap © CARTO',maxZoom:19}).addTo(map);
+    const markers=[]; let line=null;
+    located.forEach((s,i)=>{
+      const icon=L.divIcon({className:'',html:pinHTML(s,i),iconSize:[0,0],iconAnchor:[0,0]});
+      const m=L.marker([s.lat,s.lng],{icon:icon,
+        zIndexOffset:isAnchor(s)?3000:(s.d>=1&&s.d<=3?2000:1000)});
+      m.on('click',()=>onPinClick(s));
+      m.addTo(map); markers.push({m,s});
+    });
+    map.on('click',()=>{
+      if(pickFrom){toast('已取消选择');pickFrom=null;return;}
+      sheet.classList.remove('on');
+    });
+    return { name:'备用底图',
+      filter(f){ markers.forEach(({m,s})=>{
+        const show=f==='all'||String(s.d)===f;
+        if(show&&!map.hasLayer(m)) m.addTo(map);
+        if(!show&&map.hasLayer(m)) map.removeLayer(m); }); },
+      focus(s){ map.flyTo([s.lat,s.lng],Math.max(map.getZoom(),16),{duration:.85}); },
+      hui(){ map.flyTo([34.2655,108.9410],16,{duration:.85}); },
+      clearRoute(){ if(line){map.removeLayer(line);line=null;} },
+      planRoute(a,b){
+        this.clearRoute();
+        line=L.polyline([[a.lat,a.lng],[b.lat,b.lng]],
+          {color:'#ff4b33',weight:4,opacity:.85,dashArray:'2 7',lineCap:'round'}).addTo(map);
+        map.flyToBounds(line.getBounds(),{padding:[70,70],duration:.85});
+        const dist=haversine(a,b);
+        const walkMin=Math.max(1,Math.round(dist*1.3/80));
+        routeCard(`直线 <b>${(dist/1000).toFixed(1)} 公里</b>　步行约 ${walkMin} 分钟（估算）`
+          +`<br><span style="color:var(--ink2);font-size:12.5px">${a.n} → ${b.n} · 备用底图只画直线，精确路线点下方去高德</span>`
+          +routeLink(a,b));
+      }};
+  });
+}
+
+/* 引擎启动：高德优先，失败/超时自动降级；徽标可手动切换 */
+const engineBtn=document.getElementById('engineBtn');
+let engineKind=null;
+function setEngine(eng,kind){
+  engine=eng; engineKind=kind;
+  engineBtn.textContent=eng.name+' · 切换';
+  if(curFilter!=='all') eng.filter(curFilter);
+}
+function boot(force){
+  const tryAMap=()=>initAMap().then(e=>setEngine(e,'amap'));
+  const tryLeaflet=()=>initLeaflet().then(e=>setEngine(e,'leaflet'))
+    .catch(()=>toast('底图加载失败，检查网络后刷新'));
+  if(force==='leaflet') return tryLeaflet();
+  if(force==='amap') return tryAMap().catch(()=>{toast('高德底图不可用，已切备用底图');return tryLeaflet();});
+  return tryAMap().catch(()=>tryLeaflet());
+}
+engineBtn.onclick=()=>{
+  toast('正在切换底图…');
+  document.getElementById('map').innerHTML='';
+  boot(engineKind==='amap'?'leaflet':'amap');
+};
+boot();
+
+/* 筛选胶囊 + 滑动指示器 */
+const chipsEl=document.getElementById('chips'), ind=document.getElementById('chipInd');
+function moveInd(ch){
+  ind.style.width=ch.offsetWidth+'px';
+  ind.style.transform='translateX('+(ch.offsetLeft-5)+'px)';
+}
+const chipList=[...document.querySelectorAll('.chip[data-f]')];
+function selectChip(ch){
+  chipList.forEach(x=>x.classList.remove('on'));
+  ch.classList.add('on'); moveInd(ch);
+  curFilter=ch.dataset.f;
+  if(engine) engine.filter(curFilter);
+}
+chipList.forEach(ch=>ch.onclick=()=>selectChip(ch));
+window.addEventListener('resize',()=>moveInd(document.querySelector('.chip.on')));
+requestAnimationFrame(()=>moveInd(chipList[0]));
+document.getElementById('btnHui').onclick=()=>{ if(engine) engine.hui(); };
+document.getElementById('fab').onclick=()=>{
+  if(sheet.classList.contains('on') && sheetMode==='picker'){ closeSheet(); return; }
+  pickFrom=null; openPicker();
 };
 
-document.getElementById('fab').onclick = () => { pickFrom = null; openPicker(); };
-
-function openPicker(){
-  const list = SHOPS.filter(s => s.lat !== null);
-  const sub = pickFrom ? ('起点：' + pickFrom.n) : '先选一家作为起点，再选终点';
-  sheetBody.innerHTML = `<h2>${pickFrom ? '选择终点' : '选择起点'}</h2>`
-    + `<div class="sub">${sub}</div>`
-    + list.map(s => `<div class="row" onclick="pickShop('${s.n}')" style="cursor:pointer">`
-        + `<b style="font-size:17px">${s.e}</b><span>${s.n}　<span style="color:#7f8ba0;font-size:11.5px">${s.a}</span></span></div>`).join('')
-    + `<div class="miss">共 ${list.length} 家已定位；两点选完直接在页面里出路线。</div>`;
-  sheet.classList.add('on');
-}
-
-function pickShop(n){
-  const s = findShop(n);
-  if (!pickFrom){ pickFrom = s; openPicker(); }
-  else { const a = pickFrom; pickFrom = null; sheet.classList.remove('on'); planRoute(a, s); }
-}
-
-map.on('click', () => {
-  if (pickFrom) { toast('已取消选择'); pickFrom = null; return; }
-  sheet.classList.remove('on');
-});
+/* 搜索 */
+(function(){
+  const inp=document.getElementById('search'), box=document.getElementById('sres');
+  inp.addEventListener('input',()=>{
+    const q=inp.value.trim();
+    if(!q){ box.classList.remove('show'); return; }
+    const hits=located.filter(s=>(s.n+s.c+s.a).includes(q)).slice(0,8);
+    box.innerHTML=hits.length
+      ? hits.map((s,i)=>`<div data-n="${s.n}" style="animation-delay:${i*35}ms"><span>${s.e} ${s.n}</span>`
+          +`<small class="${isAnchor(s)?'anc':''}">${DNAME[s.d]}${isAnchor(s)?' · 锚点':''}</small></div>`).join('')
+      : '<div><span style="color:var(--ink2)">没找到，换个词试试</span></div>';
+    box.classList.add('show');
+    box.querySelectorAll('div[data-n]').forEach(d=>d.onclick=()=>{
+      const s=findShop(d.dataset.n);
+      box.classList.remove('show'); inp.value=''; inp.blur();
+      if(pickFrom&&pickFrom.n!==s.n){ const a=pickFrom; pickFrom=null; planRoute(a,s); }
+      else openSheet(s);
+    });
+  });
+  document.addEventListener('click',e=>{
+    if(!document.getElementById('searchWrap').contains(e.target))
+      box.classList.remove('show');
+  });
+  inp.addEventListener('search',()=>{ if(!inp.value) box.classList.remove('show'); });
+})();
 </script>
 </body>
 </html>
