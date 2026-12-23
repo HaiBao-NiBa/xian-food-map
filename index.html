@@ -13,7 +13,10 @@
     --spring:cubic-bezier(.32,1.3,.45,1);       /* spring 感曲线 */
     --spring-soft:cubic-bezier(.34,1.45,.64,1);
     --ease:cubic-bezier(.4,0,.2,1);
+    --action-bottom:78px;                 /* 定位/路线按钮距底部（不含安全区） */
+    --timeline-action-bottom:172px;       /* 时间轴显示时由 JS 按实测高度更新 */
   }
+  body.timeline-open{--action-bottom:var(--timeline-action-bottom)}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;height:100%;overflow:hidden;max-width:100vw;color:var(--ink);
     font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Microsoft YaHei",sans-serif;
@@ -84,31 +87,32 @@
   /* 底部悬浮胶囊栏 + 滑动指示器 */
   #chips{position:fixed;z-index:1000;left:50%;transform:translateX(-50%);
     bottom:calc(14px + env(safe-area-inset-bottom));
-    display:flex;gap:2px;padding:5px;border-radius:999px;max-width:calc(100vw - 20px);
+    display:flex;align-items:center;gap:2px;padding:5px;border-radius:999px;max-width:calc(100vw - 20px);
     overflow-x:auto;scrollbar-width:none;animation:riseIn .7s .08s var(--spring) both}
   #chips::-webkit-scrollbar{display:none}
   @keyframes riseIn{from{opacity:0;transform:translate(-50%,20px) scale(.96)}
     to{opacity:1;transform:translate(-50%,0) scale(1)}}
-  #chipInd{position:absolute;top:5px;left:0;height:calc(100% - 10px);border-radius:999px;
+  #chipInd{position:absolute;top:5px;left:0;height:36px;border-radius:999px;
     background:linear-gradient(180deg,#3a3a3c,#1d1d1f);
     box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 3px 10px rgba(0,0,0,.28);
     transition:transform .5s var(--spring),width .5s var(--spring);z-index:0}
-  .chip{position:relative;z-index:1;flex:0 0 auto;padding:8px 15px;border-radius:999px;
-    font-size:13.5px;font-weight:500;color:var(--ink2);white-space:nowrap;cursor:pointer;
+  .chip{position:relative;z-index:1;flex:0 0 auto;height:36px;padding:0 15px;border-radius:999px;
+    display:flex;align-items:center;justify-content:center;text-align:center;line-height:1;
+    font-size:13.5px;font-weight:600;color:var(--ink2);white-space:nowrap;cursor:pointer;
     transition:color .3s var(--ease),transform .25s var(--spring-soft)}
   .chip:active{transform:scale(.93)}
-  .chip.on{color:#fff;font-weight:600}
+  .chip.on{color:#fff}
 
   /* 路线 FAB：液态玻璃圆钮 */
   #fab{position:fixed;z-index:1060;right:14px;
-    bottom:calc(78px + env(safe-area-inset-bottom));
+    bottom:calc(var(--action-bottom) + env(safe-area-inset-bottom));
     padding:13px 20px;border-radius:999px;border:1px solid rgba(255,255,255,.55);
     color:#fff;font-size:15px;font-weight:700;cursor:pointer;
     display:flex;align-items:center;gap:7px;
     background:linear-gradient(160deg,rgba(58,58,60,.82),rgba(29,29,31,.88));
     -webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);
     box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 10px 28px rgba(0,0,0,.3);
-    transition:transform .3s var(--spring-soft),box-shadow .3s;
+    transition:bottom .45s var(--spring),transform .3s var(--spring-soft),box-shadow .3s;
     animation:riseIn2 .7s .16s var(--spring) both}
   @keyframes riseIn2{from{opacity:0;transform:translateY(20px) scale(.9)}to{opacity:1;transform:none}}
   #fab:active{transform:scale(.92)}
@@ -213,14 +217,16 @@
     background:linear-gradient(160deg,#ff7a5c,var(--acc) 60%,#e83a24);
     box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 6px 18px rgba(255,75,51,.35)}
 
-  #toast{position:fixed;z-index:2100;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));
+  #toast{position:fixed;z-index:2100;left:50%;
+    bottom:calc(var(--action-bottom) + 60px + env(safe-area-inset-bottom));
     transform:translate(-50%,16px) scale(.95);opacity:0;pointer-events:none;
     background:linear-gradient(160deg,rgba(58,58,60,.85),rgba(29,29,31,.9));
     -webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);
     border:1px solid rgba(255,255,255,.35);
     box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 12px 32px rgba(0,0,0,.3);
     color:#fff;padding:12px 20px;border-radius:999px;font-size:13.5px;text-align:center;
-    max-width:calc(100vw - 32px);transition:all .45s var(--spring)}
+    max-width:calc(100vw - 32px);
+    transition:bottom .45s var(--spring),transform .45s var(--spring),opacity .45s var(--spring)}
   #toast.show{opacity:1;transform:translate(-50%,0) scale(1)}
 
 
@@ -259,10 +265,11 @@
 
   /* 定位按钮 */
   #locBtn{position:fixed;z-index:1060;left:14px;
-    bottom:calc(78px + env(safe-area-inset-bottom));
+    bottom:calc(var(--action-bottom) + env(safe-area-inset-bottom));
     width:48px;height:48px;border-radius:50%;border:1px solid rgba(255,255,255,.55);
     cursor:pointer;display:flex;align-items:center;justify-content:center;
-    color:var(--ink);transition:transform .3s var(--spring-soft);
+    color:var(--ink);
+    transition:bottom .45s var(--spring),transform .3s var(--spring-soft);
     animation:riseIn2 .7s .2s var(--spring) both}
   #locBtn:active{transform:scale(.9)}
   #locBtn svg{width:21px;height:21px}
@@ -602,9 +609,21 @@ function timeOf(s){
   return m?m[1]:'';
 }
 /* 时间轴条 */
+function syncBottomLayout(){
+  const tl=document.getElementById('timeline');
+  if(!tl.classList.contains('show')){
+    document.body.classList.remove('timeline-open');
+    document.documentElement.style.removeProperty('--timeline-action-bottom');
+    return;
+  }
+  /* 时间轴 bottom:72px + 实测高度 + 12px 间距，按钮整排移到时间轴上方 */
+  document.documentElement.style.setProperty(
+    '--timeline-action-bottom',(72+tl.offsetHeight+12)+'px');
+  document.body.classList.add('timeline-open');
+}
 function renderTimeline(){
   const tl=document.getElementById('timeline'), track=document.getElementById('tlTrack');
-  if(curFilter==='all'){ tl.classList.remove('show'); track.innerHTML=''; return; }
+  if(curFilter==='all'){ tl.classList.remove('show'); track.innerHTML=''; syncBottomLayout(); return; }
   const list=dayStations(curFilter), tgt=targetOf(curFilter);
   track.innerHTML=list.map(s=>{
     const anc=isAnchor(s), st=stateOf(s);
@@ -617,6 +636,7 @@ function renderTimeline(){
     const s=findShop(el.dataset.n); if(s) openSheet(s);
   });
   tl.classList.add('show');
+  syncBottomLayout();
   const cur=track.querySelector('.tlNode.target');
   if(cur) cur.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'});
 }
@@ -990,8 +1010,9 @@ boot();
 /* 筛选胶囊 + 滑动指示器 */
 const chipsEl=document.getElementById('chips'), ind=document.getElementById('chipInd');
 function moveInd(ch){
+  if(!ch) return;
   ind.style.width=ch.offsetWidth+'px';
-  ind.style.transform='translateX('+(ch.offsetLeft-5)+'px)';
+  ind.style.transform='translateX('+ch.offsetLeft+'px)';
 }
 const chipList=[...document.querySelectorAll('.chip[data-f]')];
 function selectChip(ch){
@@ -1002,8 +1023,13 @@ function selectChip(ch){
   if(engine) engine.filter(curFilter);
 }
 chipList.forEach(ch=>ch.onclick=()=>selectChip(ch));
-window.addEventListener('resize',()=>moveInd(document.querySelector('.chip.on')));
+window.addEventListener('resize',()=>{
+  moveInd(document.querySelector('.chip.on'));
+  syncBottomLayout();
+});
 requestAnimationFrame(()=>moveInd(chipList[0]));
+if(document.fonts&&document.fonts.ready)
+  document.fonts.ready.then(()=>moveInd(document.querySelector('.chip.on')));
 document.getElementById('btnHui').onclick=()=>{ if(engine) engine.hui(); };
 document.getElementById('fab').onclick=()=>{
   if(sheet.classList.contains('on') && sheetMode==='picker'){ closeSheet(); return; }
