@@ -57,8 +57,11 @@
   #top h1 .cnt{color:var(--ink2);font-weight:600;font-size:15px}
   #top p{margin:3px 0 0;font-size:11.5px;color:var(--ink2)}
   #top p b{color:var(--acc);font-weight:600}
-  #searchWrap{position:relative;margin-top:10px}
-  #search{width:100%;padding:10px 16px;border:1px solid rgba(255,255,255,.5);border-radius:999px;
+  #searchWrap{position:relative;margin-top:10px;display:flex;gap:8px;align-items:center}
+  #clearState{flex:0 0 auto;border:1px solid rgba(255,255,255,.5);border-radius:999px;
+    background:rgba(255,255,255,.45);color:var(--ink2);font-size:12px;padding:10px 12px;cursor:pointer}
+  #clearState:active{transform:scale(.95)}
+  #search{flex:1;min-width:0;padding:10px 16px;border:1px solid rgba(255,255,255,.5);border-radius:999px;
     background:rgba(255,255,255,.45);font-size:14px;color:var(--ink);outline:none;
     box-shadow:inset 0 1px 2px rgba(0,0,0,.05);transition:box-shadow .3s var(--ease),background .3s}
   #search:focus{background:rgba(255,255,255,.72);box-shadow:0 0 0 3px rgba(255,75,51,.22)}
@@ -301,6 +304,8 @@
   .btn.state{padding:11px 6px;font-size:13.5px}
   .btn.state.on-eaten{background:linear-gradient(160deg,#4cd964,#28a745);color:#fff;
     box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 6px 18px rgba(52,199,89,.35)}
+  .btn.state.on-target{background:linear-gradient(160deg,#ff7a5c,var(--acc) 60%,#e83a24);color:#fff;
+    border-color:transparent}
   .btn.state.on-skip{background:linear-gradient(160deg,#636366,#3a3a3c);color:#fff;
     box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 6px 18px rgba(0,0,0,.3)}
 
@@ -355,6 +360,7 @@
   <p><b>红标记</b>是锚点站 · 选某天后<b>脉冲标记</b>是当前目标，吃完/跳过自动推进</p>
   <div id="searchWrap">
     <input id="search" type="search" placeholder="搜店名、类别或区域，如：泡馍" autocomplete="off">
+    <button id="clearState" type="button" title="清空已吃/跳过与目标进度">清空标记</button>
     <div id="sres" class="glass"></div>
   </div>
 </div>
@@ -545,6 +551,12 @@ function toggleState(n,st){
 }
 function syncStateBtns(s){
   const st=stateOf(s);
+  const bt=document.getElementById('btnTarget');
+  if(bt){ const cur=isTarget(s);
+    bt.className='btn sub2 state'+(cur?' on-target':'');
+    bt.textContent=cur?'◎ 当前目标':'设为当前目标';
+    bt.disabled=!(s.d>=1&&s.d<=3);
+    if(bt.disabled) bt.textContent='不在三天行程内'; }
   const be=document.getElementById('btnEaten'), bs=document.getElementById('btnSkip');
   if(be){ be.className='btn sub2 state'+(st==='eaten'?' on-eaten':'');
           be.textContent=st==='eaten'?'已吃 ✓（点取消）':'标记已吃 ✓'; }
@@ -552,32 +564,41 @@ function syncStateBtns(s){
           bs.textContent=st==='skip'?'已跳过（点取消）':'跳过这家'; }
 }
 
-/* 当天站点：按 o 顺序，无 o 排后面（同 o 保持数据顺序） */
+/* 当天站点：按 o 顺序（同 o 保持数据顺序）。
+   语义修正（不改数据）：哈里泡馍无 o，归泡馍组（马宾后、海家前，1.5）；
+   11号西安站/悦秀城是到达与寄存点，排队首，胜胜收尾；
+   13号韦曲南出发、西安北终点。12号尾部=偶尔喜剧→唐蒜铺子→鹏文收尾。 */
+const ORDER_OVERRIDE={'西安站':-2,'西安悦秀城':-1,'哈里泡馍馆':1.5,
+  '韦曲南（地铁站）':1,'西安北站':2};
+function orderOf(s){
+  if(s.n in ORDER_OVERRIDE) return ORDER_OVERRIDE[s.n];
+  return s.o?parseFloat(s.o):999;
+}
 function dayStations(f){
   return located.filter(s=>String(s.d)===String(f))
     .map((s,i)=>({s,i}))
-    .sort((a,b)=>{
-      const oa=a.s.o?parseInt(a.s.o,10):999, ob=b.s.o?parseInt(b.s.o,10):999;
-      return oa-ob||a.i-b.i;
-    }).map(x=>x.s);
+    .sort((a,b)=>orderOf(a.s)-orderOf(b.s)||a.i-b.i).map(x=>x.s);
 }
 function dayAnchors(f){ return dayStations(f).filter(isAnchor); }
-/* 当前目标推进：队列=当天全部已定位站（锚点+可选，按 o 顺序）；
-   目标=队列里第一个未完成站，存 localStorage，刷新不丢；
-   非目标站被完成不影响目标；更靠前的站取消完成时目标自动对齐回去 */
+/* 当前目标推进：队列=当天全部已定位站（锚点+可选，按队列顺序）；
+   手动设定的目标优先于固定队列，不受更靠前未完成站影响；
+   当前目标完成后，从该站位置向后找下一个未完成站（后面没有再回队列首个未完成）；
+   无手动/存量目标时取第一个未完成站。目标存 localStorage，刷新不丢。 */
 const TARGET_KEY='xian-food-target-v1';
 let targetStore={};
 try{ targetStore=JSON.parse(localStorage.getItem(TARGET_KEY)||'{}')||{}; }catch(e){ targetStore={}; }
+function saveTargets(){ try{ localStorage.setItem(TARGET_KEY,JSON.stringify(targetStore)); }catch(e){} }
 function targetOf(f){
   if(f==='all') return null;
   const q=dayStations(f);
-  const first=q.find(s=>!stateOf(s))||null;
   const stored=q.find(s=>s.n===targetStore[f]);
-  let t=first;
-  if(stored&&!stateOf(stored)&&q.slice(0,q.indexOf(stored)).every(s=>stateOf(s))) t=stored;
+  let t=null;
+  if(stored&&!stateOf(stored)) t=stored;
+  else if(stored) t=q.slice(q.indexOf(stored)+1).find(s=>!stateOf(s))
+                     ||q.find(s=>!stateOf(s))||null;
+  else t=q.find(s=>!stateOf(s))||null;
   const name=t?t.n:null;
-  if(targetStore[f]!==name){ targetStore[f]=name;
-    try{ localStorage.setItem(TARGET_KEY,JSON.stringify(targetStore)); }catch(e){} }
+  if(targetStore[f]!==name){ targetStore[f]=name; saveTargets(); }
   return t;
 }
 function isTarget(s){
@@ -600,6 +621,32 @@ function targetSegments(f){
   if(i<q.length-1) segs.push({a:t,b:q[i+1],prev:false});
   return segs;
 }
+/* 直接选目标点：立即成为当前目标，不机械遵循固定队列 */
+function setTarget(n){
+  const s=findShop(n);
+  if(!s||!(s.d>=1&&s.d<=3)){ toast('这站不在三天行程内，不能设为目标'); return; }
+  if(shopState[n]){ delete shopState[n]; saveState(); } /* 已标记的站设为目标时恢复未完成 */
+  targetStore[s.d]=n; saveTargets();
+  const ch=document.querySelector('.chip[data-f="'+s.d+'"]');
+  if(ch&&curFilter!==String(s.d)) ch.click(); /* 切到该天，筛选/时间轴/连线一并更新 */
+  else { renderTimeline(); if(engine&&engine.refreshPins) engine.refreshPins(); }
+  syncStateBtns(s);
+  toast('当前目标：「'+s.n.replace(/（.*?）/g,'')+'」');
+}
+/* 一键清空已标记状态与目标进度 */
+function clearMarked(){
+  if(!Object.keys(shopState).length&&!Object.values(targetStore).some(Boolean)){
+    toast('现在没有已标记状态'); return; }
+  if(!confirm('清空全部已吃/跳过标记和目标进度？')) return;
+  shopState={}; targetStore={};
+  try{ localStorage.removeItem(STATE_KEY); localStorage.removeItem(TARGET_KEY); }catch(e){}
+  if(engine&&engine.refreshPins) engine.refreshPins();
+  renderTimeline();
+  const bt=document.getElementById('btnTarget');
+  if(bt&&bt.dataset.n){ const s=findShop(bt.dataset.n); if(s) syncStateBtns(s); }
+  toast('已清空标记，目标回到各天第一站');
+}
+document.getElementById('clearState').onclick=clearMarked;
 /* 全部标记任何缩放都显示，不隐藏 */
 function pinVisible(s,f){
   return f==='all'||String(s.d)===String(f);
@@ -712,6 +759,9 @@ function openSheet(s){
     <div class="btns">
       <a class="btn main" href="${navUrlOf(s)}">${ICON_NAV}<span>用高德导航到这里</span></a>
       <button class="btn sub2" onclick="startPick('${s.n}')">${ICON_ROUTE}<span>从这里去别家</span></button>
+    </div>
+    <div class="stateBtns">
+      <button class="btn sub2 state" id="btnTarget" data-n="${s.n}" onclick="setTarget('${s.n}')"></button>
     </div>
     <div class="stateBtns">
       <button class="btn sub2 state" id="btnEaten" onclick="toggleState('${s.n}','eaten')"></button>
