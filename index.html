@@ -25,6 +25,7 @@
        justify-content:center;font-size:23px;line-height:1;border:3px solid #ff7a2f;
        box-shadow:0 3px 8px rgba(0,0,0,.35)}
   .d13{border-color:#ff7a2f}.d14{border-color:#2f8fff}.d15{border-color:#8e9aab}.d0{border-color:#18b57a}
+  .d4{border-color:#a855f7}.d5{border-color:#14b8a6}
   #sheet{position:fixed;left:0;right:0;bottom:0;width:100vw;max-width:100vw;z-index:1200;
          background:#161c25;color:#e8edf5;border-radius:16px 16px 0 0;
          padding:12px 16px calc(16px + env(safe-area-inset-bottom));
@@ -67,7 +68,7 @@
 <div id="map"></div>
 
 <div class="bar" id="top">
-  <h1>西安 <span>美食地图</span> · 37 家</h1>
+  <h1>西安 <span>美食地图</span> · 54 家</h1>
   <p>点图标注看详情｜「路线」可在页面内规划｜坐标街道级近似</p>
 </div>
 
@@ -76,7 +77,9 @@
   <div class="chip" data-f="13">13号</div>
   <div class="chip" data-f="14">14号</div>
   <div class="chip" data-f="15">15号</div>
-  <div class="chip" data-f="0">未定位 17</div>
+  <div class="chip" data-f="4">待排 11</div>
+  <div class="chip" data-f="5">地铁站 3</div>
+  <div class="chip" data-f="0">未定位 23</div>
   <div class="chip" id="btnHui">回坊放大</div>
 </div>
 
@@ -144,18 +147,41 @@ const SHOPS = [
   {n:"西北老马家", e:"❓", d:0, c:"待核实", a:"未定位", addr:"—", lat:null, lng:null, h:"待核实", m:"待核实", t:"待定", note:"叫「老马家」的太多，必须有地址。"},
   {n:"海军牛肉面", e:"🍜", d:0, c:"牛肉面", a:"未定位", addr:"—", lat:null, lng:null, h:"待核实", m:"牛肉面", t:"待定", note:""},
   {n:"清真马虎面馆", e:"🍜", d:0, c:"面", a:"未定位", addr:"—", lat:null, lng:null, h:"待核实", m:"面", t:"待定", note:""},
-  {n:"严家快餐盒饭", e:"🍱", d:0, c:"快餐", a:"未定位", addr:"—", lat:null, lng:null, h:"待核实", m:"盒饭", t:"待定", note:"吃累了的兜底。"},
   {n:"狗子包子", e:"🥟", d:0, c:"包子", a:"未定位", addr:"—", lat:null, lng:null, h:"待核实（早餐）", m:"包子", t:"待定", note:"早餐候选。"},
   {n:"老严家过桥米线", e:"🍜", d:0, c:"米线", a:"未定位", addr:"—", lat:null, lng:null, h:"待核实", m:"过桥米线", t:"待定", note:"非西安特色，可作调剂。"},
   {n:"眼镜张牛肉块扯面", e:"🍜", d:0, c:"扯面", a:"未定位", addr:"—", lat:null, lng:null, h:"待核实", m:"牛肉块扯面", t:"待定", note:""},
-  {n:"扳手厂二嫂烤面筋", e:"🍡", d:0, c:"烤面筋", a:"未定位", addr:"—", lat:null, lng:null, h:"待核实", m:"烤面筋", t:"待定", note:"与另三家面筋重复，建议砍。"}
+  {n:"扳手厂二嫂烤面筋", e:"🍡", d:0, c:"烤面筋", a:"未定位", addr:"—", lat:null, lng:null, h:"待核实", m:"烤面筋", t:"待定", note:"与另三家面筋重复，建议砍。"},
+  // —— 2026-12-23 新增（待排）——
+  {n:"康复路清穆堂麻辣鱼", e:"🐟", d:4, c:"麻辣鱼", a:"康复路", addr:"康复路", lat:34.2710, lng:108.9835, h:"待核实", m:"麻辣鱼", t:"待排", note:""},
+  {n:"东新街海家砂锅", e:"🍲", d:4, c:"砂锅", a:"东新街", addr:"东新街", lat:34.2658, lng:108.9572, h:"待核实", m:"砂锅", t:"待排", note:""},
+  {n:"粉巷老茶馆", e:"🍵", d:4, c:"茶馆", a:"粉巷", addr:"粉巷", lat:34.2576, lng:108.9466, h:"待核实", m:"茶", t:"待排", note:""},
+  {n:"东仓门平价小火锅", e:"🫕", d:4, c:"小火锅", a:"东仓门", addr:"东仓门", lat:34.2540, lng:108.9565, h:"待核实", m:"小火锅", t:"待排", note:""},
+  {n:"海霞川菜", e:"🌶️", d:4, c:"川菜", a:"西安交大附近", addr:"靠近西安交大", lat:34.2468, lng:108.9828, h:"待核实", m:"川菜", t:"待排", note:""},
+  {n:"韩森寨大把涮牛肚", e:"🍢", d:4, c:"涮牛肚", a:"韩森寨", addr:"福邸铭门小区楼下", lat:34.2420, lng:109.0120, h:"待核实", m:"涮牛肚", t:"待排", note:""},
+  {n:"龙首村侯友牛腩", e:"🥩", d:4, c:"牛腩", a:"龙首村", addr:"龙首村", lat:34.2790, lng:108.9445, h:"待核实", m:"牛腩", t:"待排", note:""},
+  {n:"新华街牛肉块扯面", e:"🍜", d:4, c:"扯面", a:"新华街", addr:"新华街", lat:34.2680, lng:108.9515, h:"待核实", m:"牛肉块扯面", t:"待排", note:""},
+  {n:"西七路老秦大块牛肉面", e:"🍜", d:4, c:"牛肉面", a:"西七路", addr:"西七路", lat:34.2735, lng:108.9468, h:"待核实", m:"大块牛肉面", t:"待排", note:""},
+  {n:"青龙寺颜家快餐盒饭", e:"🍱", d:4, c:"快餐", a:"青龙寺", addr:"青龙寺", lat:34.2292, lng:108.9760, h:"待核实", m:"盒饭", t:"待排", note:"原清单「严家快餐盒饭」疑为同一家，已合并。"},
+  {n:"兴和快餐（新民街）", e:"🍱", d:4, c:"快餐", a:"新民街", addr:"新民街", lat:34.2650, lng:108.9535, h:"待核实", m:"快餐", t:"待排", note:""},
+  // —— 新增·地址待补 ——
+  {n:"老白家手工牛肉臊子面", e:"🍜", d:0, c:"臊子面", a:"未定位", addr:"化工局家属院（待补区/街道）", lat:null, lng:null, h:"待核实", m:"牛肉臊子面", t:"待定", note:"「化工局家属院」需补具体位置。"},
+  {n:"老院子炭火烤肉与暖锅", e:"🍖", d:0, c:"烤肉暖锅", a:"未定位", addr:"铁路局家属院（待补）", lat:null, lng:null, h:"待核实", m:"炭火烤肉、暖锅", t:"待定", note:"「铁路局家属院」需补具体位置。"},
+  {n:"陕汽郭家正宗宝鸡擀面皮", e:"🍜", d:0, c:"擀面皮", a:"未定位", addr:"—", lat:null, lng:null, h:"待核实", m:"宝鸡擀面皮", t:"待定", note:"「陕汽」指哪一片需确认。"},
+  {n:"省构件厂瑜瑜饭馆烧排骨", e:"🍖", d:0, c:"家常菜", a:"未定位", addr:"省构件厂家属院（待补）", lat:null, lng:null, h:"待核实", m:"烧排骨", t:"待定", note:"「省构件厂家属院」需补具体位置。"},
+  {n:"隐厨一品鱼宴", e:"🐟", d:0, c:"鱼宴", a:"未定位", addr:"—", lat:null, lng:null, h:"待核实", m:"鱼宴", t:"待定", note:"无地址。"},
+  {n:"鹏文铜锅涮肉", e:"🫕", d:0, c:"涮肉", a:"未定位", addr:"—", lat:null, lng:null, h:"待核实", m:"铜锅涮肉", t:"待定", note:"无地址。"},
+  {n:"花世界小院烤肉", e:"🍢", d:0, c:"烤肉", a:"未定位", addr:"—", lat:null, lng:null, h:"待核实", m:"小院烤肉", t:"待定", note:"「花世界」需确认是哪个小区。"},
+  // —— 地铁站参考点 ——
+  {n:"南稍门地铁站", e:"🚇", d:5, c:"地铁", a:"碑林区", addr:"南稍门十字（2号线/5号线换乘）", lat:34.2534, lng:108.9443, h:"—", m:"—", t:"—", note:"2号线、5号线换乘站；7个出入口，E口不启用。"},
+  {n:"公园南路地铁站", e:"🚇", d:5, c:"地铁", a:"新城区/碑林区交界", addr:"咸宁中路与公园南路交叉口", lat:34.2380, lng:108.9700, h:"—", m:"—", t:"—", note:"6号线，2022-12-29 投用；4个出入口。"},
+  {n:"广泰门地铁站", e:"🚇", d:5, c:"地铁", a:"未央区辛家庙街道", addr:"广泰门（3号线/8号线换乘）", lat:34.2810, lng:109.0100, h:"—", m:"—", t:"—", note:"3号线、8号线东北段换乘站；8个出入口。"}
 ];
 
 const ICON_NAV = '<svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M21.6 2.4 2.9 9.7c-.9.4-.8 1.6.1 1.9l7 2.2 2.2 7c.3.9 1.5 1 1.9.1l7.3-18.7c.3-.8-.5-1.5-1.3-1.2z"/></svg>';
 const ICON_ROUTE = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="19" r="2.6" fill="#fff" stroke="none"/><circle cx="18" cy="5" r="2.6" fill="#fff" stroke="none"/><path d="M8.4 17.2h5.2a4 4 0 0 0 0-8H10a3.4 3.4 0 0 1 0-6.8h5.6"/></svg>';
 
-const DAYC = {1:"d13", 2:"d14", 3:"d15", 0:"d0"};
-const DNAME = {1:"13号", 2:"14号", 3:"15号", 0:"未定位"};
+const DAYC = {1:"d13", 2:"d14", 3:"d15", 0:"d0", 4:"d4", 5:"d5"};
+const DNAME = {1:"13号", 2:"14号", 3:"15号", 0:"未定位", 4:"待排", 5:"地铁站"};
 
 /* WGS-84 -> GCJ-02 */
 const PI=Math.PI, A=6378245.0, EE=0.00669342162296594323;
