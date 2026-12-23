@@ -87,7 +87,7 @@
 <script>
 window._AMapSecurityConfig = { securityJsCode: '9d3cf6cdc74f98eba9fa91db26bcc884' };
 </script>
-<script src="https://webapi.amap.com/maps?v=2.0&key=3a1251f09369e6a80349ad3df5ffeffc&plugin=AMap.Transfer,AMap.Walking,AMap.GeometryUtil"></script>
+<script src="https://webapi.amap.com/maps?v=2.0&key=3a1251f09369e6a80349ad3df5ffeffc&plugin=AMap.Transfer,AMap.Walking,AMap.GeometryUtil,AMap.PlaceSearch"></script>
 <script>
 const SHOPS = [
   {n:"老陈家卤汁凉粉", e:"🥗", d:4, c:"凉粉", a:"回坊", addr:"回坊（门牌待核实）", lat:34.2660, lng:108.9400,
@@ -256,11 +256,60 @@ function openSheet(s){
     <div class="row"><b>营业</b><span>${s.h}</span></div>
     <div class="row"><b>招牌</b><span>${s.m}</span></div>
     <div class="row"><b>排期</b><span>${DNAME[s.d]}${s.d === 0 ? '（地址待补）' : ''}</span></div>
+    <div id="amapExtra"></div>
     ${s.note ? `<div class="note">${s.note}</div>` : ''}
     <div class="miss">※ 营业时间与菜单未逐家核实，到店前先搜店名确认。</div>`;
   sheet.classList.add('on');
   const g = wgs2gcj(s.lat, s.lng);
   map.setZoomAndCenter(Math.max(map.getZoom(), 15), [g[1], g[0]]);
+  enrich(s);
+}
+
+/* 用高德 POI 搜索补齐：营业时间 / 电话 / 人均 / 评分 */
+let __ps = null, __seq = 0;
+function enrich(s){
+  if (s.lat === null) return;
+  const box = document.getElementById('amapExtra');
+  if (!box) return;
+  if (s._extra){ box.innerHTML = s._extra; return; }
+  box.innerHTML = '<div class="row"><b>高德</b><span style="color:#8fa0b5">查询中…</span></div>';
+  if (!__ps) __ps = new AMap.PlaceSearch({ city: '西安市', citylimit: true, pageSize: 5, extensions: 'all' });
+  const mySeq = ++__seq;
+  const here = new AMap.LngLat(g(s)[1], g(s)[0]);
+  function g(x){ return wgs2gcj(x.lat, x.lng); }
+  __ps.search(s.n, (status, res) => {
+    if (mySeq !== __seq) return;
+    let html = '';
+    const pois = (status === 'complete' && res.poiList && res.poiList.pois) ? res.poiList.pois : [];
+    let best = null, bestD = 1e9;
+    pois.forEach(p => {
+      if (!p.location) return;
+      const d = AMap.GeometryUtil.distance(here, p.location);
+      if (d < bestD){ bestD = d; best = p; }
+    });
+    if (best && bestD <= 1500){
+      const b = best.biz_ext || {};
+      const op = b.opentime || b.open_time || b.business_hours || '';
+      const tel = best.tel || '';
+      const cost = b.cost || '';
+      const rating = b.rating || '';
+      const rows = [];
+      if (best.name) rows.push(['高德名', best.name]);
+      if (op) rows.push(['营业', op]);
+      if (tel) rows.push(['电话', Array.isArray(tel) ? tel.join(' / ') : tel]);
+      if (cost) rows.push(['人均', '¥' + cost]);
+      if (rating) rows.push(['评分', rating + ' 分']);
+      if (best.address) rows.push(['高德址', best.address]);
+      html = rows.length ? rows.map(r => `<div class="row"><b>${r[0]}</b><span>${r[1]}</span></div>`).join('')
+                         : '<div class="row"><b>高德</b><span>找到同名 POI，但无营业/电话数据</span></div>';
+      if (bestD > 400) html += `<div class="miss">※ 匹配点距我标的位置约 ${Math.round(bestD)} 米，以高德为准。</div>`;
+    } else {
+      html = '<div class="row"><b>高德</b><span>附近未匹配到同名店铺</span></div>';
+    }
+    s._extra = html;
+    const b2 = document.getElementById('amapExtra');
+    if (b2) b2.innerHTML = html;
+  });
 }
 
 function navUrlOf(s){
